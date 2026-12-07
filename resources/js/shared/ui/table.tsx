@@ -1,14 +1,29 @@
+import { Button } from './button';
 import * as React from 'react';
 import { cn } from '@/shared/lib/cn';
 
-function Table({ className, ...props }: React.ComponentProps<'table'>) {
+function Table({ className, children, pageSize, ...props }: React.ComponentProps<'table'> & { pageSize?: number }) {
+    const [page, setPage] = React.useState(1);
+    const sections = React.Children.toArray(children);
+    const body = sections.find(child => React.isValidElement(child) && child.type === TableBody) as React.ReactElement<React.ComponentProps<'tbody'>> | undefined;
+    const rows = React.Children.toArray(body?.props.children);
+    const pages = pageSize ? Math.max(1, Math.ceil(rows.length / pageSize)) : 1;
+    const current = Math.min(page, pages);
     return (
-        <div data-slot="table-container" className="relative w-full overflow-x-auto">
-            <table
-                data-slot="table"
-                className={cn('w-full caption-bottom text-sm', className)}
-                {...props}
-            />
+        <div className="min-w-0 max-w-full">
+            <div data-slot="table-container" className="relative w-full overflow-x-auto">
+                <table data-slot="table" className={cn('w-full caption-bottom text-sm', className)} {...props}>
+                    {pageSize && body ? sections.map(child => child === body ? React.cloneElement(body, {}, rows.slice((current - 1) * pageSize, current * pageSize)) : child) : children}
+                </table>
+            </div>
+            {pageSize && rows.length > pageSize && <nav aria-label="Halaman tabel" className="flex flex-wrap items-center justify-between gap-3 border-t p-4">
+                <span className="text-xs text-muted-foreground">{(current - 1) * pageSize + 1}–{Math.min(current * pageSize, rows.length)} dari {rows.length} data</span>
+                <div className="flex items-center gap-2">
+                    <Button type="button" variant="outline" size="sm" disabled={current === 1} onClick={() => setPage(current - 1)}>Sebelumnya</Button>
+                    <span className="text-xs tabular-nums">{current} / {pages}</span>
+                    <Button type="button" variant="outline" size="sm" disabled={current === pages} onClick={() => setPage(current + 1)}>Berikutnya</Button>
+                </div>
+            </nav>}
         </div>
     );
 }
@@ -68,7 +83,7 @@ function TableCell({ className, ...props }: React.ComponentProps<'td'>) {
         <td
             data-slot="table-cell"
             className={cn(
-                'p-4 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-[2px]',
+                'p-4 align-middle whitespace-normal [&.text-right]:whitespace-nowrap [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-[2px]',
                 className
             )}
             {...props}

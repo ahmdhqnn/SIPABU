@@ -33,6 +33,7 @@ import {
     DialogTitle,
 } from '@/shared/ui/dialog';
 import { Separator } from '@/shared/ui/separator';
+import { Checkbox } from '@/shared/ui/checkbox';
 import { Textarea } from '@/shared/ui/textarea';
 import { formatCurrency } from '@/shared/lib/format';
 import { cn } from '@/shared/lib/cn';
@@ -48,6 +49,7 @@ export function VerificationDecisionCard({
     isAdmin,
 }: VerificationDecisionCardProps) {
     const [selectedReasons, setSelectedReasons] = useState<string[]>([]);
+    const [bankChecked, setBankChecked] = useState(false);
     const [customNote, setCustomNote] = useState<string>('');
     const [submittingAction, setSubmittingAction] = useState<boolean>(false);
     const [overrideOpen, setOverrideOpen] = useState<boolean>(false);
@@ -58,7 +60,8 @@ export function VerificationDecisionCard({
     useEffect(() => {
         setSelectedReasons([]);
         setCustomNote('');
-    }, [report.id]);
+        setBankChecked(false);
+    }, [report.id, report.revision_count, report.status]);
 
     const isActionable = report.status === 'PENDING' || report.status === 'REVISED';
     const lockedByOther = report.lock.locked && !report.lock.by_me && !countdown.isExpired;
@@ -89,7 +92,7 @@ export function VerificationDecisionCard({
         setSubmittingAction(true);
         router.post(
             `/verifikasi/${report.id}/approve`,
-            {},
+            { bank_checked: bankChecked, revision_count: report.revision_count },
             {
                 preserveScroll: true,
                 onFinish: () => setSubmittingAction(false),
@@ -102,7 +105,7 @@ export function VerificationDecisionCard({
         setSubmittingAction(true);
         router.post(
             `/verifikasi/${report.id}/reject`,
-            { rejection_reason: combinedRejectReason },
+            { rejection_reason: combinedRejectReason, revision_count: report.revision_count },
             {
                 preserveScroll: true,
                 onFinish: () => setSubmittingAction(false),
@@ -173,7 +176,7 @@ export function VerificationDecisionCard({
                                         onClick={handleReleaseLock}
                                     >
                                         <Unlock className="size-3" />
-                                        <span>Lepas Lock</span>
+                                        <span>Akhiri Pemeriksaan</span>
                                     </Button>
                                 </>
                             ) : lockedByOther ? (
@@ -185,20 +188,11 @@ export function VerificationDecisionCard({
                                             <span className="font-mono">{countdown.formatted}</span>)
                                         </span>
                                     </div>
-                                    <Button
-                                        type="button"
-                                        variant="destructive"
-                                        size="sm"
-                                        className="h-7 px-2.5 text-xs"
-                                        onClick={handleAcquireLock}
-                                    >
-                                        Ambil Alih Lock
-                                    </Button>
                                 </>
                             ) : (
                                 <>
                                     <span className="text-muted-foreground">
-                                        Tiket belum terkunci
+                                        Laporan siap diperiksa
                                     </span>
                                     <Button
                                         type="button"
@@ -208,7 +202,7 @@ export function VerificationDecisionCard({
                                         onClick={handleAcquireLock}
                                     >
                                         <Lock className="size-3" />
-                                        <span>Kunci Tiket (10m)</span>
+                                        <span>Mulai Pemeriksaan</span>
                                     </Button>
                                 </>
                             )}
@@ -226,7 +220,7 @@ export function VerificationDecisionCard({
                         </div>
                         <div className="col-span-2 flex items-center justify-between gap-2 border-t pt-2.5">
                             <div className="min-w-0">
-                                <span className="text-muted-foreground">No. Referensi BJB</span>
+                                <span className="text-muted-foreground">No. Referensi Transaksi</span>
                                 <div className="truncate font-mono font-semibold">
                                     {report.reference_number}
                                 </div>
@@ -284,36 +278,41 @@ export function VerificationDecisionCard({
                             <Alert variant="warning">
                                 <Lock className="size-4" />
                                 <AlertDescription className="text-xs">
-                                    Tiket sedang diperiksa oleh{' '}
-                                    <strong>{report.lock.staff_name}</strong>. Klik{' '}
-                                    <strong>Ambil Alih Lock</strong> di atas apabila mendesak.
+                                    Laporan sedang diperiksa oleh{' '}
+                                    <strong>{report.lock.staff_name}</strong>. Tunggu hingga petugas melepas kunci atau waktunya habis.
                                 </AlertDescription>
                             </Alert>
                         ) : (
                             <>
+                                <label className="flex items-start gap-2 text-xs leading-relaxed">
+                                    <Checkbox disabled={submittingAction} checked={bankChecked} onCheckedChange={(value) => setBankChecked(value === true)} />
+                                    Saya sudah mencocokkan identitas, rincian, nominal, dan referensi bukti dengan mutasi bank.
+                                </label>
                                 <Button
                                     type="button"
                                     size="lg"
                                     className="w-full"
-                                    disabled={submittingAction}
+                                    disabled={submittingAction || !bankChecked}
                                     onClick={handleApprove}
                                 >
                                     <CheckCircle2 className="size-4" />
-                                    <span>Setujui Pembayaran (VERIFIED)</span>
+                                    <span>Setujui Pembayaran</span>
                                 </Button>
 
                                 <Separator />
 
                                 <div className="space-y-3">
                                     <div className="text-xs font-medium text-muted-foreground">
-                                        Atau pilih template alasan penolakan cepat (1-klik):
+                                        Pilih alasan permintaan perbaikan:
                                     </div>
                                     <div className="flex flex-wrap gap-1.5">
                                         {QUICK_REJECTION_REASONS.map((reason) => {
                                             const active = selectedReasons.includes(reason);
                                             return (
-                                                <button
+                                                <Button variant="ghost"
                                                     key={reason}
+                                                    disabled={submittingAction}
+                                                    aria-pressed={active}
                                                     type="button"
                                                     onClick={() => toggleQuickReason(reason)}
                                                     className={cn(
@@ -324,15 +323,17 @@ export function VerificationDecisionCard({
                                                     )}
                                                 >
                                                     {reason}
-                                                </button>
+                                                </Button>
                                             );
                                         })}
                                     </div>
                                     <Textarea
+                                        disabled={submittingAction}
+                                        aria-label="Catatan perbaikan untuk mahasiswa"
                                         rows={2}
                                         value={customNote}
                                         onChange={(e) => setCustomNote(e.target.value)}
-                                        placeholder="Tambahkan catatan spesifik untuk mahasiswa (opsional jika template dipilih)..."
+                                        placeholder="Tambahkan catatan spesifik untuk mahasiswa (opsional jika alasan telah dipilih)..."
                                         className="text-xs"
                                     />
                                     <Button
@@ -345,7 +346,7 @@ export function VerificationDecisionCard({
                                         onClick={handleReject}
                                     >
                                         <XCircle className="size-4" />
-                                        <span>Tolak Laporan (REJECTED)</span>
+                                        <span>Minta Perbaikan</span>
                                     </Button>
                                 </div>
                             </>
@@ -383,7 +384,7 @@ export function VerificationDecisionCard({
                                             onClick={() => setOverrideOpen(true)}
                                         >
                                             <ShieldAlert className="size-3.5" />
-                                            <span>Override Status</span>
+                                            <span>Batalkan Persetujuan</span>
                                         </Button>
                                     )}
                                 </div>
@@ -393,11 +394,11 @@ export function VerificationDecisionCard({
                 </CardContent>
             </Card>
 
-            {/* Audit Trail History */}
+            {/* Riwayat Aktivitas History */}
             <Card className="py-5 gap-4">
                 <CardHeader className="pb-0">
                     <CardTitle className="text-sm">
-                        Riwayat Audit Tiket ({report.logs?.length ?? 0})
+                        Riwayat Laporan ({report.logs?.length ?? 0})
                     </CardTitle>
                 </CardHeader>
                 <CardContent>
@@ -409,24 +410,25 @@ export function VerificationDecisionCard({
             <Dialog open={overrideOpen} onOpenChange={setOverrideOpen}>
                 <DialogContent>
                     <DialogHeader>
-                        <DialogTitle>Override Status Terverifikasi</DialogTitle>
+                        <DialogTitle>Batalkan Persetujuan</DialogTitle>
                         <DialogDescription>
                             Status laporan <strong className="font-mono">{report.report_code}</strong>{' '}
-                            akan dibatalkan dari <strong>VERIFIED</strong> ke{' '}
-                            <strong>REJECTED</strong> dan dicatat permanen di tabel Audit Trail.
+                            akan dibatalkan dari <strong>Terverifikasi</strong> ke{' '}
+                            <strong>Perlu Perbaikan</strong> dan dicatat pada riwayat aktivitas.
                         </DialogDescription>
                     </DialogHeader>
                     <form onSubmit={handleOverrideSubmit} className="space-y-4">
                         <FormField
-                            label="Alasan Audit Override (Minimal 8 karakter)"
+                            label="Alasan pembatalan (minimal 8 karakter)"
                             required
                             error={overrideForm.errors.reason}
                         >
                             <Textarea
+                                disabled={overrideForm.processing}
                                 rows={3}
                                 value={overrideForm.data.reason}
                                 onChange={(e) => overrideForm.setData('reason', e.target.value)}
-                                placeholder="Contoh: Nominal pada mutasi rekening koran Bank BJB berbeda dengan nominal yang diinput..."
+                                placeholder="Contoh: Nominal pada mutasi rekening penerima berbeda dengan nominal yang diinput..."
                                 required
                             />
                         </FormField>
@@ -443,7 +445,7 @@ export function VerificationDecisionCard({
                                 variant="destructive"
                                 disabled={overrideForm.processing}
                             >
-                                Konfirmasi Override
+                                Batalkan Persetujuan
                             </Button>
                         </DialogFooter>
                     </form>

@@ -32,6 +32,7 @@ export interface SharedPageProps {
     activePeriod: AcademicPeriod | null;
     queueBadgeCount: number;
     turnstileSiteKey?: string | null;
+    turnstileLocalBypass: boolean;
     flash: {
         success?: string | null;
         error?: string | null;
@@ -71,6 +72,8 @@ export interface PaymentType {
 }
 
 export interface PaymentChannel {
+    account_number?: string | null;
+    account_holder?: string | null;
     id: number;
     bank_name?: string;
     channel_type?: string;
@@ -81,6 +84,7 @@ export interface PaymentChannel {
 
 export interface PaymentReportItemDto {
     id: number;
+    payment_type_id: number;
     payment_type: string;
     amount: number;
     notes: string | null;
@@ -98,10 +102,23 @@ export interface ReportLogDto {
     notes: string | null;
     ip_address?: string;
     created_at: string;
+    previous_version?: {
+        student_identifier: string;
+        student_name: string;
+        student_contact: string;
+        reference_number: string;
+        payment_date: string;
+        total_amount: number;
+        slip_url: string;
+        items: Array<{ payment_type: string; amount: number; notes: string | null }>;
+    } | null;
 }
 
 export interface PublicReportDto {
     id: number;
+    faculty_id: number;
+    study_program_id: number;
+    payment_channel_id: number;
     report_code: string;
     academic_period: string;
     academic_period_code: string;
@@ -118,7 +135,6 @@ export interface PublicReportDto {
     payment_date: string;
     total_amount: number;
     slip_file_size_kb: number;
-    slip_file_hash: string;
     status: ReportStatus;
     rejection_reason: string | null;
     revision_count: number;

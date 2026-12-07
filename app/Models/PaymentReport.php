@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 #[Fillable([
     'report_code',
+    'submission_key',
     'academic_period_id',
     'faculty_id',
     'study_program_id',

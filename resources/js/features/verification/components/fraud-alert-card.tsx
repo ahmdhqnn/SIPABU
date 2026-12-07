@@ -17,10 +17,10 @@ export function FraudAlertCard({
             <Alert variant="success" className="py-2.5">
                 <ShieldCheck className="size-4" />
                 <AlertTitle className="text-xs font-semibold">
-                    Anti-Fraud 3 Lapis Aman
+                    Tidak ada indikasi duplikasi
                 </AlertTitle>
                 <AlertDescription className="text-xs">
-                    Hash berkas SHA-256, Nomor Referensi Bank BJB, dan pos item pembayaran unik.
+                    Tidak ditemukan kesamaan berkas, referensi, atau pos pembayaran. Tetap cocokkan bukti dengan mutasi bank.
                 </AlertDescription>
             </Alert>
         );
@@ -30,7 +30,7 @@ export function FraudAlertCard({
         <Alert variant="destructive" className="space-y-2">
             <AlertOctagon className="size-4" />
             <AlertTitle className="text-xs font-bold uppercase tracking-wider">
-                Peringatan Anti-Fraud ({fraudFlags.length} Lapis Terdeteksi)
+                Perlu pemeriksaan duplikasi ({fraudFlags.length} indikasi)
             </AlertTitle>
             <AlertDescription className="w-full space-y-2.5 pt-1">
                 {fraudFlags.map((flag) => (

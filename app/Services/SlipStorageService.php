@@ -39,7 +39,9 @@ class SlipStorageService
         $hash = hash('sha256', $contents);
         $size = strlen($contents);
 
-        Storage::disk('local')->put($relativePath, $contents);
+        if (! Storage::disk('local')->put($relativePath, $contents)) {
+            throw new \RuntimeException('Bukti pembayaran gagal disimpan. Silakan coba kembali.');
+        }
 
         return [
             'path' => $relativePath,

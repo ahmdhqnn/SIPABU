@@ -32,7 +32,7 @@ export default function VerificationCertificate({
                 <div className="no-print mx-auto mb-5 flex max-w-3xl items-center justify-between gap-3">
                     <Button variant="outline" size="sm" asChild>
                         <Link
-                            href={`/cek-status?code=${encodeURIComponent(report.report_code)}&identifier=${encodeURIComponent(report.student_identifier)}`}
+                            href={`/cek-status?code=${encodeURIComponent(report.report_code)}`}
                         >
                             <ArrowLeft className="size-4" />
                             <span>Kembali ke Pelacakan</span>
@@ -40,7 +40,7 @@ export default function VerificationCertificate({
                     </Button>
                     <Button type="button" size="sm" onClick={() => window.print()}>
                         <Printer className="size-4" />
-                        <span>Cetak / Unduh PDF Resmi</span>
+                        <span>Cetak / Simpan PDF</span>
                     </Button>
                 </div>
 
@@ -65,13 +65,14 @@ export default function VerificationCertificate({
                                 </div>
                             </div>
                             <Badge className="hidden bg-neutral-950 font-mono text-[10px] tracking-wider text-white hover:bg-neutral-950 sm:inline-flex">
-                                DOKUMEN SAH
+                                HASIL VERIFIKASI
                             </Badge>
                         </div>
                     </div>
                     <div className="h-[2px] bg-yellow-bright" />
 
                     <CardContent className="space-y-6 p-6 sm:p-8">
+                        <p className="text-xs text-neutral-600">Dokumen ini mencatat pemeriksaan bukti pembayaran oleh petugas. Status tagihan dan akses KRS mengikuti pencatatan SIAKAD kampus.</p>
                         {/* Code, Stamp, and Verification QR */}
                         <div className="flex flex-col justify-between gap-4 border-b border-neutral-200 pb-6 sm:flex-row sm:items-center">
                             <div className="space-y-2">
@@ -83,7 +84,7 @@ export default function VerificationCertificate({
                                 </div>
                                 <div className="inline-flex items-center gap-1.5 rounded-md border border-yellow-deep/40 bg-yellow-muted/70 px-3 py-1 text-xs font-semibold text-yellow-ink">
                                     <CheckCircle2 className="size-3.5 text-yellow-deep" />
-                                    <span>TERVERIFIKASI LUNAS • BAGIAN KEUANGAN UNSAP</span>
+                                    <span>BUKTI DIPERIKSA / BAGIAN KEUANGAN UNSAP</span>
                                 </div>
                             </div>
 
@@ -123,7 +124,7 @@ export default function VerificationCertificate({
                             </div>
                             <div>
                                 <span className="font-mono text-[10px] uppercase tracking-wider text-neutral-500">
-                                    Kanal &amp; Referensi Bank BJB
+                                    Kanal &amp; Referensi Transaksi
                                 </span>
                                 <div className="mt-0.5 font-mono font-semibold text-neutral-950">
                                     {report.channel_name} • {report.reference_number}
@@ -197,12 +198,11 @@ export default function VerificationCertificate({
                             </Table>
                         </div>
 
-                        {/* Cryptographic Footer */}
+                        {/* Verification note */}
                         <div className="border-t border-neutral-200 pt-4 font-mono text-[11px] leading-relaxed text-neutral-500">
-                            <div>SHA-256 Slip Hash: {report.slip_file_hash}</div>
                             <div className="font-sans">
                                 Dokumen ini diterbitkan secara elektronik oleh SIPABU Universitas
-                                Sebelas April Sumedang dan sah tanpa tanda tangan basah.
+                                Sebelas April Sumedang. QR membuka pelacakan status; masukkan NIM / nomor PMB untuk melihat hasil terbaru.
                             </div>
                         </div>
                     </CardContent>

@@ -1,0 +1,43 @@
+<?php
+
+return [
+    'accepted' => ':attribute harus dikonfirmasi.',
+    'array' => ':attribute harus berupa daftar.',
+    'before_or_equal' => ':attribute tidak boleh setelah :date.',
+    'after_or_equal' => ':attribute tidak boleh sebelum :date.',
+    'confirmed' => 'Konfirmasi :attribute tidak cocok.',
+    'date_format' => 'Format :attribute tidak sesuai.',
+    'distinct' => ':attribute tidak boleh berulang.',
+    'email' => 'Isi alamat email yang valid.',
+    'exists' => ':attribute tidak tersedia atau tidak aktif.',
+    'file' => ':attribute harus berupa berkas.',
+    'in' => 'Pilihan :attribute tidak valid.',
+    'integer' => ':attribute harus berupa bilangan bulat.',
+    'max' => [
+        'array' => ':attribute maksimal berisi :max item.',
+        'file' => ':attribute maksimal :max KB.',
+        'numeric' => ':attribute maksimal :max.',
+        'string' => ':attribute maksimal :max karakter.',
+    ],
+    'min' => [
+        'array' => ':attribute minimal berisi :min item.',
+        'numeric' => ':attribute minimal :min.',
+        'string' => ':attribute minimal :min karakter.',
+    ],
+    'mimes' => ':attribute harus berformat :values.',
+    'required' => ':attribute wajib diisi.',
+    'string' => ':attribute harus berupa teks.',
+    'unique' => ':attribute sudah digunakan.',
+    'uuid' => 'Kunci pengiriman tidak valid. Muat ulang formulir.',
+    'attributes' => [
+        'student_name' => 'Nama mahasiswa', 'student_identifier' => 'NIM / nomor PMB',
+        'corrected_identifier' => 'NIM / nomor PMB yang diperbaiki', 'student_contact' => 'Kontak',
+        'faculty_id' => 'Fakultas', 'study_program_id' => 'Program studi', 'identifier_type' => 'Jenis identitas',
+        'payment_channel_id' => 'Kanal pembayaran', 'payment_date' => 'Tanggal pembayaran',
+        'reference_number' => 'Nomor referensi', 'slip_file' => 'Bukti pembayaran', 'slip_total_amount' => 'Nominal pada slip',
+        'items' => 'Rincian pembayaran', 'items.*.payment_type_id' => 'Jenis pembayaran',
+        'items.*.amount' => 'Nominal item', 'items.*.notes' => 'Keterangan',
+        'password' => 'Kata sandi', 'name' => 'Nama', 'reason' => 'Alasan', 'rejection_reason' => 'Alasan penolakan',
+        'date_from' => 'Tanggal awal', 'date_to' => 'Tanggal akhir',
+    ],
+];

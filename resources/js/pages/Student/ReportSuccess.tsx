@@ -96,7 +96,7 @@ export default function ReportSuccess({ report, qrSvg }: ReportSuccessPageProps)
                                 </div>
                                 <div className="rounded-md border border-border p-3">
                                     <div className="text-xs text-muted-foreground">
-                                        Kanal &amp; Nomor Referensi BJB
+                                        Kanal &amp; Nomor Referensi Transaksi
                                     </div>
                                     <div className="mt-0.5 font-medium">{report.channel_name}</div>
                                     <div className="font-mono text-xs text-muted-foreground">
@@ -170,7 +170,7 @@ export default function ReportSuccess({ report, qrSvg }: ReportSuccessPageProps)
                                 </Button>
                                 <Button asChild>
                                     <Link
-                                        href={`/cek-status?code=${encodeURIComponent(report.report_code)}&identifier=${encodeURIComponent(report.student_identifier)}`}
+                                        href={`/cek-status?code=${encodeURIComponent(report.report_code)}`}
                                     >
                                         <SearchCheck className="size-4" />
                                         <span>Pantau Status Verifikasi</span>

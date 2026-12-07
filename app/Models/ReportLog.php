@@ -16,6 +16,7 @@ use LogicException;
     'previous_status',
     'new_status',
     'notes',
+    'metadata',
     'ip_address',
     'created_at',
 ])]
@@ -27,6 +28,7 @@ class ReportLog extends Model
     {
         return [
             'created_at' => 'datetime',
+            'metadata' => 'array',
         ];
     }
 
@@ -48,5 +50,22 @@ class ReportLog extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function previousVersion(): ?array
+    {
+        $before = $this->metadata['before'] ?? null;
+        if (! $before) {
+            return null;
+        }
+
+        return [
+            ...collect($before)->only(['student_identifier', 'student_name', 'student_contact', 'reference_number', 'payment_date', 'total_amount'])->all(),
+            'slip_url' => route('media.slip', ['report' => $this->payment_report_id, 'version' => $this->id]),
+            'items' => collect($before['items'] ?? [])->map(fn ($item) => [
+                'payment_type' => $item['payment_type']['name'] ?? '#'.$item['payment_type_id'],
+                'amount' => (int) $item['amount'], 'notes' => $item['notes'] ?? null,
+            ])->all(),
+        ];
     }
 }

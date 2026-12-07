@@ -13,11 +13,23 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
-        // PRD Section 8.1: Rate Limiting publik maksimal 5 pengiriman per IP per 10 menit
+        RateLimiter::for('status', function (Request $request) {
+            $code = $request->input('code', $request->route('report_code', ''));
+
+            return [
+                Limit::perMinute(60)->by('status-ip:'.$request->ip()),
+                Limit::perMinute(10)->by('status-code:'.$request->ip().':'.(is_string($code) ? mb_strtoupper(mb_substr($code, 0, 30)) : 'invalid')),
+            ];
+        });
         RateLimiter::for('lapor', function (Request $request) {
-            return Limit::perMinutes(10, 5)->by($request->ip())->response(function () {
-                return back()->with('error', 'Terlalu banyak pengiriman dari IP Anda (maksimal 5 laporan per 10 menit). Coba lagi beberapa saat.');
-            });
+            $identifier = $request->input('student_identifier');
+            $identifier = is_string($identifier) ? mb_strtolower(trim(mb_substr($identifier, 0, 30))) : 'invalid';
+
+            // Campus Wi-Fi shares an IP; keep the tighter limit per student.
+            return [
+                Limit::perMinutes(10, 120)->by('lapor-ip:'.$request->ip()),
+                Limit::perMinutes(10, 5)->by('lapor-student:'.$request->ip().':'.$identifier),
+            ];
         });
     }
 }

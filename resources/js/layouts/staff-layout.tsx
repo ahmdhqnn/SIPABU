@@ -49,7 +49,7 @@ import { getInitials } from '@/shared/lib/format';
 import { cn } from '@/shared/lib/cn';
 import type { SharedPageProps } from '@/shared/types/domain';
 
-export type StaffNavKey = 'dashboard' | 'queue' | 'master' | 'users' | 'audit' | 'qr';
+export type StaffNavKey = 'dashboard' | 'queue' | 'master' | 'users' | 'audit' | 'qr' | 'students';
 
 interface StaffLayoutProps {
     activeNav: StaffNavKey;
@@ -59,11 +59,12 @@ interface StaffLayoutProps {
 }
 
 const NAV_TITLES: Record<StaffNavKey, string> = {
-    dashboard: 'Dashboard Analitik',
+    students: 'Data Mahasiswa',
+    dashboard: 'Ringkasan Keuangan',
     queue: 'Antrean Verifikasi',
-    master: 'Master Data UNSAP',
+    master: 'Manajemen Data',
     users: 'Akun Petugas',
-    audit: 'Audit Trail',
+    audit: 'Riwayat Aktivitas',
     qr: 'Poster QR Code',
 };
 
@@ -90,7 +91,7 @@ export function StaffLayout({
     }> = [
         {
             key: 'dashboard',
-            label: 'Dashboard',
+            label: 'Ringkasan',
             href: '/dashboard',
             icon: LayoutDashboard,
         },
@@ -109,9 +110,10 @@ export function StaffLayout({
         href: string;
         icon: typeof Database;
     }> = [
-        { key: 'master', label: 'Master Data', href: '/admin/master-data', icon: Database },
+        { key: 'students', label: 'Data Mahasiswa', href: '/admin/students', icon: Users },
+        { key: 'master', label: 'Manajemen Data', href: '/admin/master-data', icon: Database },
         { key: 'users', label: 'Akun Petugas', href: '/admin/users', icon: Users },
-        { key: 'audit', label: 'Audit Trail', href: '/admin/audit-logs', icon: History },
+        { key: 'audit', label: 'Riwayat Aktivitas', href: '/admin/audit-logs', icon: History },
         { key: 'qr', label: 'Poster QR Code', href: '/admin/qr-poster', icon: QrCode },
     ];
 
@@ -135,6 +137,7 @@ export function StaffLayout({
 
         const buttonEl = (
             <Link
+                aria-current={isActive ? 'page' : undefined}
                 href={item.href}
                 onClick={() => isMobileDrawer && setMobileOpen(false)}
                 className={cn(
@@ -148,7 +151,7 @@ export function StaffLayout({
                 <Icon className={cn('size-4 shrink-0', isActive && 'text-yellow-deep')} />
                 {showLabel && <span className="truncate flex-1">{item.label}</span>}
                 {showLabel && typeof item.badge === 'number' && item.badge > 0 && (
-                    <Badge variant={isActive ? 'default' : 'secondary'} className="px-1.5 py-0 text-[11px]">
+                    <Badge variant="default" className="border-transparent bg-neutral-900 px-1.5 py-0 text-[11px] text-white dark:bg-neutral-200 dark:text-neutral-950">
                         {item.badge}
                     </Badge>
                 )}
@@ -186,7 +189,7 @@ export function StaffLayout({
                     )}
                 >
                     <Link href="/dashboard">
-                        <BrandLogo compact={collapsed} subtitle="Panel Internal Keuangan" />
+                        <BrandLogo compact={collapsed} subtitle="Administrasi Keuangan" />
                     </Link>
                 </div>
 
@@ -204,7 +207,7 @@ export function StaffLayout({
                         <div className="space-y-1">
                             {!collapsed && (
                                 <div className="px-3 pb-1 font-mono text-[10px] font-medium tracking-[0.14em] text-muted-foreground uppercase">
-                                    Super Admin
+                                    Manajemen
                                 </div>
                             )}
                             {collapsed && <Separator className="my-2" />}
@@ -217,10 +220,10 @@ export function StaffLayout({
                 <div className="border-t border-sidebar-border p-3">
                     <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                            <button
+                            <Button variant="ghost"
                                 type="button"
                                 className={cn(
-                                    'flex w-full items-center gap-2.5 rounded-lg p-2 text-left text-sm transition-colors hover:bg-sidebar-accent cursor-pointer',
+                                    'h-auto flex w-full items-center gap-2.5 rounded-lg p-2 text-left text-sm transition-colors hover:bg-sidebar-accent cursor-pointer',
                                     collapsed && 'justify-center p-1.5'
                                 )}
                             >
@@ -236,13 +239,13 @@ export function StaffLayout({
                                                 {user?.name}
                                             </span>
                                             <span className="truncate text-[11px] text-muted-foreground">
-                                                {isAdmin ? 'Super Admin' : 'Staf Verifikator'}
+                                                {isAdmin ? 'Administrator' : 'Staf Verifikator'}
                                             </span>
                                         </div>
                                         <ChevronsUpDown className="size-4 text-muted-foreground" />
                                     </>
                                 )}
-                            </button>
+                            </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent side="top" align="start" className="w-56">
                             <DropdownMenuLabel className="font-normal">
@@ -260,7 +263,7 @@ export function StaffLayout({
                             </DropdownMenuItem>
                             <DropdownMenuItem onClick={() => setExcelOpen(true)}>
                                 <FileSpreadsheet className="size-4" />
-                                <span>Export Rekonsiliasi (.xlsx)</span>
+                                <span>Unduh Rekonsiliasi (.xlsx)</span>
                             </DropdownMenuItem>
                             <DropdownMenuSeparator />
                             <DropdownMenuItem variant="destructive" onClick={handleLogout}>
@@ -277,7 +280,7 @@ export function StaffLayout({
                 <SheetContent side="left" className="w-72 p-0">
                     <SheetHeader className="border-b p-4 text-left">
                         <SheetTitle>
-                            <BrandLogo subtitle="Panel Internal Keuangan" />
+                            <BrandLogo subtitle="Administrasi Keuangan" />
                         </SheetTitle>
                         <SheetDescription className="sr-only">
                             Navigasi panel staf verifikator dan super admin SIPABU UNSAP
@@ -293,7 +296,7 @@ export function StaffLayout({
                         {isAdmin && (
                             <div className="space-y-1">
                                 <div className="px-3 pb-1 font-mono text-[10px] font-medium tracking-[0.14em] text-muted-foreground uppercase">
-                                    Super Admin
+                                    Manajemen
                                 </div>
                                 {adminLinks.map((item) => renderNavLink(item, true))}
                             </div>
@@ -340,12 +343,12 @@ export function StaffLayout({
                         <Separator orientation="vertical" className="h-4 bg-foreground/20" />
                         <Breadcrumb>
                             <BreadcrumbList>
-                                <BreadcrumbItem className="hidden sm:inline-flex">
+                                <BreadcrumbItem className="hidden xl:inline-flex">
                                     <BreadcrumbLink asChild>
-                                        <Link href="/dashboard">SIPABU Internal</Link>
+                                        <Link href="/dashboard">Administrasi Keuangan</Link>
                                     </BreadcrumbLink>
                                 </BreadcrumbItem>
-                                <BreadcrumbSeparator className="hidden sm:inline-flex" />
+                                <BreadcrumbSeparator className="hidden xl:inline-flex" />
                                 <BreadcrumbItem>
                                     <BreadcrumbPage>
                                         {pageTitle ?? NAV_TITLES[activeNav]}
@@ -368,23 +371,19 @@ export function StaffLayout({
                             onClick={() => setExcelOpen(true)}
                         >
                             <FileSpreadsheet className="size-4 text-yellow-deep" />
-                            <span className="hidden sm:inline">Export Excel (.xlsx)</span>
+                            <span className="hidden sm:inline">Unduh Excel (.xlsx)</span>
                             <span className="sm:hidden">Excel</span>
                         </Button>
-                        <Button variant="ghost" size="sm" asChild className="hidden sm:inline-flex">
-                            <Link href="/">
-                                <ExternalLink className="size-4" />
-                                <span>Portal</span>
-                            </Link>
-                        </Button>
+
                         <Separator orientation="vertical" className="h-4 bg-foreground/20" />
                         <ThemeToggle />
                     </div>
                 </header>
 
-                <main className="flex-1 p-4 sm:p-6 lg:p-8">
-                    <div className="mx-auto w-full max-w-[1440px] space-y-6">{children}</div>
+                <main className="min-w-0 flex-1 p-4 sm:p-6 lg:p-6">
+                    <div className="mx-auto w-full max-w-[1600px] space-y-6">{children}</div>
                 </main>
+                <footer className="no-print border-t px-4 py-4 text-xs text-muted-foreground sm:px-6">SIPABU · Administrasi Keuangan Universitas Sebelas April</footer>
             </div>
 
             <ExcelPreviewDialog

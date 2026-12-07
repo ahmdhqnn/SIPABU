@@ -10,10 +10,11 @@ use App\Models\ReportLog;
 use App\Models\StudyProgram;
 use App\Models\User;
 use App\Services\FraudDetectorService;
-use Database\Seeders\DatabaseSeeder;
+use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use LogicException;
 use Tests\TestCase;
 
@@ -25,7 +26,7 @@ class SipabuFlowTest extends TestCase
     {
         parent::setUp();
         Storage::fake('local');
-        $this->seed(DatabaseSeeder::class);
+        $this->seed(DemoSeeder::class);
     }
 
     public function test_unsap_master_data_counts_and_faculty_pivot_rules(): void
@@ -33,7 +34,7 @@ class SipabuFlowTest extends TestCase
         $this->assertSame(6, Faculty::count());
         $this->assertSame(19, StudyProgram::count());
         $this->assertSame(24, PaymentType::count());
-        $this->assertSame(4, PaymentChannel::count());
+        $this->assertSame(8, PaymentChannel::count());
 
         $fti = Faculty::where('code', 'FTI')->firstOrFail();
         $fikes = Faculty::where('code', 'FIKES')->firstOrFail();
@@ -66,6 +67,8 @@ class SipabuFlowTest extends TestCase
         // 1. Reject cross-faculty restricted payment type (FIKES NERS under FTI)
         $ners = PaymentType::where('code', 'NERS')->firstOrFail();
         $this->post('/lapor', [
+            'submission_key' => (string) Str::uuid(),
+            'slip_total_amount' => 5000000,
             'identifier_type' => 'NIM',
             'faculty_id' => $fti->id,
             'study_program_id' => $ifProdi->id,
@@ -75,7 +78,7 @@ class SipabuFlowTest extends TestCase
             'payment_channel_id' => $channel->id,
             'payment_date' => now()->format('Y-m-d'),
             'reference_number' => 'BJB-TEST-001',
-            'turnstile_token' => 'dev-ok',
+            'turnstile_token' => 'local-development',
             'slip_file' => UploadedFile::fake()->image('slip.jpg', 800, 600),
             'items' => [
                 ['payment_type_id' => $ners->id, 'amount' => 5000000, 'notes' => ''],
@@ -84,6 +87,8 @@ class SipabuFlowTest extends TestCase
 
         // 2. Valid 2-item submission under FTI
         $resp = $this->post('/lapor', [
+            'submission_key' => (string) Str::uuid(),
+            'slip_total_amount' => 3150000,
             'identifier_type' => 'NIM',
             'faculty_id' => $fti->id,
             'study_program_id' => $ifProdi->id,
@@ -93,7 +98,7 @@ class SipabuFlowTest extends TestCase
             'payment_channel_id' => $channel->id,
             'payment_date' => now()->format('Y-m-d'),
             'reference_number' => 'BJB-DIGI-TEST-9910',
-            'turnstile_token' => 'dev-ok',
+            'turnstile_token' => 'local-development',
             'slip_file' => UploadedFile::fake()->image('slip.jpg', 800, 600),
             'items' => [
                 ['payment_type_id' => $upp->id, 'amount' => 2750000, 'notes' => 'Smt 5'],
@@ -111,7 +116,7 @@ class SipabuFlowTest extends TestCase
         // 3. Verifier rejects report
         $verifier = User::where('email', 'rina@unsap.ac.id')->firstOrFail();
         $this->actingAs($verifier)
-            ->post("/verifikasi/{$report->id}/reject", ['rejection_reason' => 'Foto slip BJB buram/silau'])
+            ->post("/verifikasi/{$report->id}/reject", ['rejection_reason' => 'Foto slip BJB buram/silau', 'revision_count' => 0])
             ->assertRedirect();
 
         $report->refresh();
@@ -120,6 +125,11 @@ class SipabuFlowTest extends TestCase
         // 4. Student submits self-revision -> REVISED
         auth()->logout();
         $this->post("/revisi/{$report->report_code}", [
+            'identifier_type' => 'NIM',
+            'faculty_id' => $fti->id, 'study_program_id' => $ifProdi->id,
+            'student_name' => 'Rizky Ramadhan', 'student_contact' => '081200001111',
+            'payment_channel_id' => $channel->id, 'slip_total_amount' => 3150000,
+            'items' => [['payment_type_id' => $upp->id, 'amount' => 2750000], ['payment_type_id' => $sks->id, 'amount' => 400000]],
             'student_identifier' => '240660129999',
             'reference_number' => 'BJB-DIGI-TEST-9910-REV',
             'payment_date' => now()->format('Y-m-d'),
@@ -133,14 +143,15 @@ class SipabuFlowTest extends TestCase
 
         // 5. Verifier approves -> VERIFIED & public verification proof accessible
         $this->actingAs($verifier)
-            ->post("/verifikasi/{$report->id}/approve")
+            ->post("/verifikasi/{$report->id}/approve", ['bank_checked' => true, 'revision_count' => 1])
             ->assertRedirect();
 
         $report->refresh();
         $this->assertSame('VERIFIED', $report->status);
 
         auth()->logout();
-        $this->get("/bukti-verifikasi/{$report->report_code}/download?identifier=240660129999")->assertOk();
+        $this->post('/cek-status', ['code' => $report->report_code, 'identifier' => '240660129999'])->assertRedirect();
+        $this->get("/bukti-verifikasi/{$report->report_code}/download")->assertOk();
 
         // 6. Super Admin overrides VERIFIED -> REJECTED
         $admin = User::where('email', 'admin@unsap.ac.id')->firstOrFail();

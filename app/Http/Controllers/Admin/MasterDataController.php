@@ -55,7 +55,7 @@ class MasterDataController extends Controller
     {
         DB::transaction(function () use ($period) {
             AcademicPeriod::query()->update(['is_active' => false]);
-            $period->update(['is_active' => true]);
+            AcademicPeriod::whereKey($period->id)->update(['is_active' => true]);
         });
 
         return back()->with('success', "Periode aktif diubah ke {$period->name}.");
@@ -139,6 +139,8 @@ class MasterDataController extends Controller
     public function updatePaymentType(Request $request, PaymentType $paymentType): RedirectResponse
     {
         $data = $request->validate([
+            'name' => ['sometimes', 'required', 'string', 'max:150'],
+            'note_hint' => ['sometimes', 'nullable', 'string', 'max:255'],
             'is_active' => ['sometimes', 'boolean'],
             'allow_registration_number' => ['sometimes', 'boolean'],
             'requires_notes' => ['sometimes', 'boolean'],
@@ -159,5 +161,45 @@ class MasterDataController extends Controller
         $paymentChannel->update(['is_active' => ! $paymentChannel->is_active]);
 
         return back()->with('success', "Status kanal {$paymentChannel->channel_name} diperbarui.");
+    }
+
+    public function updateFaculty(Request $request, Faculty $faculty): RedirectResponse
+    {
+        $faculty->update($request->validate([
+            'code' => ['required', 'string', 'max:20', Rule::unique('faculties', 'code')->ignore($faculty)],
+            'name' => ['required', 'string', 'max:150'],
+        ]));
+
+        return back()->with('success', 'Data fakultas berhasil diperbarui.');
+    }
+
+    public function updateStudyProgram(Request $request, StudyProgram $studyProgram): RedirectResponse
+    {
+        $studyProgram->update($request->validate([
+            'code' => ['required', 'string', 'max:20'],
+            'name' => ['required', 'string', 'max:150'],
+            'degree' => ['required', Rule::in(['D3', 'S1', 'S2', 'Profesi'])],
+        ]));
+
+        return back()->with('success', 'Data program studi berhasil diperbarui.');
+    }
+
+    public function updatePeriod(Request $request, AcademicPeriod $period): RedirectResponse
+    {
+        $period->update($request->validate(['name' => ['required', 'string', 'max:100']]));
+
+        return back()->with('success', 'Nama periode berhasil diperbarui.');
+    }
+
+    public function updateChannel(Request $request, PaymentChannel $paymentChannel): RedirectResponse
+    {
+        $paymentChannel->update($request->validate([
+            'channel_name' => ['required', 'string', 'max:100'],
+            'subtitle' => ['nullable', 'string', 'max:255'],
+            'account_number' => ['nullable', 'required_with:account_holder', 'regex:/^[0-9]{5,40}$/'],
+            'account_holder' => ['nullable', 'required_with:account_number', 'string', 'max:150'],
+        ]));
+
+        return back()->with('success', 'Rekening dan metode pembayaran berhasil diperbarui.');
     }
 }

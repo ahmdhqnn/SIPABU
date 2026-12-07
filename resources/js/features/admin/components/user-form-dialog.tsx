@@ -59,6 +59,7 @@ export function UserFormDialog({ open, onOpenChange }: UserFormDialogProps) {
                     </DialogDescription>
                 </DialogHeader>
                 <form onSubmit={handleSubmit} className="space-y-4">
+<fieldset disabled={form.processing} className="min-w-0 space-y-4">
                     <FormField label="Nama Lengkap & Gelar" required error={form.errors.name}>
                         <Input
                             value={form.data.name}
@@ -78,8 +79,9 @@ export function UserFormDialog({ open, onOpenChange }: UserFormDialogProps) {
                         />
                     </FormField>
 
-                    <FormField label="Hak Akses (RBAC)" required error={form.errors.role}>
+                    <FormField label="Hak Akses" required error={form.errors.role}>
                         <Select
+ disabled={form.processing}
                             value={form.data.role}
                             onValueChange={(v) => form.setData('role', v as UserRole)}
                         >
@@ -98,7 +100,7 @@ export function UserFormDialog({ open, onOpenChange }: UserFormDialogProps) {
                     <FormField
                         label="Kata Sandi Awal"
                         required
-                        description="Minimal 8 karakter."
+                        description="Minimal 12 karakter."
                         error={form.errors.password}
                     >
                         <Input
@@ -122,7 +124,8 @@ export function UserFormDialog({ open, onOpenChange }: UserFormDialogProps) {
                             Buat Akun Petugas
                         </Button>
                     </DialogFooter>
-                </form>
+                </fieldset>
+</form>
             </DialogContent>
         </Dialog>
     );

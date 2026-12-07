@@ -2,327 +2,241 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\ReportDataRequest;
 use App\Models\AcademicPeriod;
 use App\Models\Faculty;
 use App\Models\PaymentChannel;
 use App\Models\PaymentReport;
-use App\Models\PaymentReportItem;
 use App\Models\PaymentType;
 use App\Models\ReportLog;
 use App\Models\StudyProgram;
-use App\Services\FraudDetectorService;
 use App\Services\QrCodeService;
 use App\Services\SlipStorageService;
 use App\Services\TurnstileService;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\Rule;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
+use Throwable;
 
 class PublicPortalController extends Controller
 {
     public function __construct(
         private readonly SlipStorageService $storageService,
-        private readonly FraudDetectorService $fraudDetector,
         private readonly TurnstileService $turnstileService,
         private readonly QrCodeService $qrCodeService,
     ) {}
 
     public function home(): Response
     {
-        $activePeriod = AcademicPeriod::current();
-
         return Inertia::render('Student/Home', [
-            'channels' => PaymentChannel::where('is_active', true)->orderBy('id')->get(),
+            'channels' => PaymentChannel::where('is_active', true)->whereIn('bank_name', ['Bank BJB', 'Bank BNI'])->whereIn('channel_type', ['teller', 'digi', 'atm', 'transfer'])->orderBy('bank_name')->orderBy('id')->get(),
             'stats' => [
                 'activeQueue' => PaymentReport::whereIn('status', ['PENDING', 'REVISED'])->count(),
                 'verifiedTotal' => PaymentReport::where('status', 'VERIFIED')->count(),
                 'facultiesCount' => Faculty::where('is_active', true)->count(),
-                'prodisCount' => StudyProgram::where('is_active', true)->count(),
+                'prodisCount' => StudyProgram::where('is_active', true)->whereHas('faculty', fn ($q) => $q->where('is_active', true))->count(),
                 'paymentTypesCount' => PaymentType::where('is_active', true)->count(),
             ],
-            'activePeriod' => $activePeriod,
         ]);
     }
 
     public function createReport(Request $request): Response
     {
+        $request->validate(['preset' => ['nullable', 'string', 'max:40']]);
+
         return Inertia::render('Student/ReportForm', [
             'preset' => $request->query('preset', 'ch_digi'),
-            'faculties' => Faculty::where('is_active', true)->orderBy('id')->get(),
-            'studyPrograms' => StudyProgram::where('is_active', true)->orderBy('faculty_id')->orderBy('id')->get(),
-            'paymentTypes' => PaymentType::with('faculties:id')
-                ->where('is_active', true)
-                ->orderBy('id')
-                ->get()
-                ->map(fn (PaymentType $pt) => [
-                    'id' => $pt->id,
-                    'code' => $pt->code,
-                    'name' => $pt->name,
-                    'allow_registration_number' => $pt->allow_registration_number,
-                    'requires_notes' => $pt->requires_notes,
-                    'semester_rule' => $pt->semester_rule,
-                    'note_hint' => $pt->note_hint,
-                    'faculty_ids' => $pt->faculties->pluck('id')->values()->all(),
-                ]),
-            'channels' => PaymentChannel::where('is_active', true)->orderBy('id')->get(),
+            ...$this->formOptions(),
         ]);
     }
 
-    public function storeReport(Request $request): RedirectResponse
+    public function storeReport(ReportDataRequest $request): RedirectResponse
     {
+        $validated = $request->validated();
+        $existing = PaymentReport::where('submission_key', $validated['submission_key'])->first();
+        if ($existing) {
+            abort_unless($existing->student_identifier === $validated['student_identifier'], 404);
+            $this->grantAccess($request, $existing);
+
+            return redirect()->route('lapor.success', ['report_code' => $existing->report_code]);
+        }
+
         $period = AcademicPeriod::current();
         if (! $period || ! $period->is_open_for_submission) {
-            return back()->with('error', 'Formulir pelaporan sedang ditutup sementara oleh Bagian Keuangan UNSAP.');
+            return back()->with('error', 'Pelaporan baru sedang ditutup oleh Bagian Keuangan. Anda tetap dapat memeriksa laporan sebelumnya.');
         }
-
-        $validated = $request->validate([
-            'identifier_type' => ['required', Rule::in(['NIM', 'PMB'])],
-            'faculty_id' => ['required', 'integer', 'exists:faculties,id'],
-            'study_program_id' => ['required', 'integer', 'exists:study_programs,id'],
-            'student_identifier' => ['required', 'string', 'max:30'],
-            'student_name' => ['required', 'string', 'max:150'],
-            'student_contact' => ['required', 'string', 'max:100'],
-            'payment_channel_id' => ['required', 'integer', 'exists:payment_channels,id'],
-            'payment_date' => ['required', 'date', 'before_or_equal:today'],
-            'reference_number' => ['required', 'string', 'max:100'],
-            'slip_file' => ['required', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:2048'],
-            'turnstile_token' => ['required', 'string'],
-            'items' => ['required', 'array', 'min:1', 'max:10'],
-            'items.*.payment_type_id' => ['required', 'integer', 'exists:payment_types,id'],
-            'items.*.amount' => ['required', 'integer', 'min:1000', 'max:500000000'],
-            'items.*.notes' => ['nullable', 'string', 'max:255'],
-        ], [
-            'slip_file.required' => 'Foto atau PDF bukti slip Bank BJB wajib diunggah.',
-            'slip_file.max' => 'Ukuran berkas maksimal 2 MB.',
-            'items.required' => 'Minimal 1 rincian jenis pembayaran harus diisi.',
-        ]);
-
         if (! $this->turnstileService->verify($validated['turnstile_token'], $request->ip())) {
-            return back()->withErrors(['turnstile_token' => 'Verifikasi Cloudflare Turnstile gagal. Silakan coba lagi.']);
+            return back()->withErrors(['turnstile_token' => 'Verifikasi keamanan gagal atau kedaluwarsa. Silakan ulangi.']);
         }
 
-        // Verify Study Program belongs to selected Faculty
-        $prodi = StudyProgram::where('id', $validated['study_program_id'])
-            ->where('faculty_id', $validated['faculty_id'])
-            ->first();
-        if (! $prodi) {
-            return back()->withErrors(['study_program_id' => 'Program Studi tidak sesuai dengan Fakultas yang dipilih.']);
-        }
-
-        // Verify every payment type is allowed for selected Faculty & check mandatory notes
-        $typeModels = PaymentType::with('faculties:id')
-            ->whereIn('id', collect($validated['items'])->pluck('payment_type_id'))
-            ->get()
-            ->keyBy('id');
-
-        foreach ($validated['items'] as $idx => $item) {
-            $pt = $typeModels->get((int) $item['payment_type_id']);
-            if (! $pt || ! $pt->is_active) {
-                return back()->withErrors(["items.{$idx}.payment_type_id" => 'Jenis pembayaran tidak aktif.']);
-            }
-            if (! $pt->isAllowedForFaculty((int) $validated['faculty_id'])) {
-                return back()->withErrors(["items.{$idx}.payment_type_id" => "{$pt->name} tidak berlaku untuk Fakultas terpilih."]);
-            }
-            if ($pt->requires_notes && trim((string) ($item['notes'] ?? '')) === '') {
-                return back()->withErrors(["items.{$idx}.notes" => "Kolom keterangan wajib diisi untuk {$pt->name}."]);
-            }
-        }
-
+        $storedFile = null;
         try {
             $storedFile = $this->storageService->store($request->file('slip_file'), $period->code);
-        } catch (\InvalidArgumentException $e) {
-            return back()->withErrors(['slip_file' => $e->getMessage()]);
+            $report = DB::transaction(function () use ($validated, $period, $storedFile, $request) {
+                // Random codes also have a unique database constraint to protect concurrent submissions.
+                $reportCode = 'SPB-'.$period->code.'-'.strtoupper(bin2hex(random_bytes(5)));
+                $report = PaymentReport::create([
+                    ...collect($validated)->only([
+                        'submission_key', 'identifier_type', 'faculty_id', 'study_program_id',
+                        'student_identifier', 'student_name', 'student_contact', 'payment_channel_id',
+                        'payment_date', 'reference_number',
+                    ])->all(),
+                    'report_code' => $reportCode,
+                    'academic_period_id' => $period->id,
+                    'total_amount' => (int) $validated['slip_total_amount'],
+                    'slip_file_path' => $storedFile['path'],
+                    'slip_file_mime' => $storedFile['mime'],
+                    'slip_file_size' => $storedFile['size'],
+                    'slip_file_hash' => $storedFile['hash'],
+                    'status' => 'PENDING',
+                ]);
+                $report->items()->createMany($validated['items']);
+                ReportLog::create([
+                    'payment_report_id' => $report->id,
+                    'actor_type' => 'student',
+                    'actor_name' => $report->student_name,
+                    'action' => 'SUBMITTED',
+                    'new_status' => 'PENDING',
+                    'notes' => 'Bukti pembayaran diterima dan menunggu pemeriksaan petugas.',
+                    'ip_address' => $request->ip(),
+                ]);
+
+                return $report;
+            });
+        } catch (Throwable $error) {
+            if ($storedFile) {
+                Storage::disk('local')->delete($storedFile['path']);
+            }
+            if ($error instanceof UniqueConstraintViolationException) {
+                $existing = PaymentReport::where('submission_key', $validated['submission_key'])->first();
+                if ($existing && $existing->student_identifier === $validated['student_identifier']) {
+                    $this->grantAccess($request, $existing);
+
+                    return redirect()->route('lapor.success', ['report_code' => $existing->report_code]);
+                }
+            }
+            report($error);
+
+            return back()->withErrors(['slip_file' => 'Laporan belum tersimpan. Silakan kirim ulang dengan data yang sama.']);
         }
 
-        $report = DB::transaction(function () use ($validated, $period, $storedFile, $request) {
-            $totalAmount = collect($validated['items'])->sum(fn ($it) => (int) $it['amount']);
-
-            do {
-                $reportCode = sprintf('SPB-%s-%06d', $period->code, random_int(100000, 999999));
-            } while (PaymentReport::withTrashed()->where('report_code', $reportCode)->exists());
-
-            $report = PaymentReport::create([
-                'report_code' => $reportCode,
-                'academic_period_id' => $period->id,
-                'faculty_id' => $validated['faculty_id'],
-                'study_program_id' => $validated['study_program_id'],
-                'payment_channel_id' => $validated['payment_channel_id'],
-                'identifier_type' => $validated['identifier_type'],
-                'student_identifier' => trim($validated['student_identifier']),
-                'student_name' => trim($validated['student_name']),
-                'student_contact' => trim($validated['student_contact']),
-                'reference_number' => trim($validated['reference_number']),
-                'payment_date' => $validated['payment_date'],
-                'total_amount' => $totalAmount,
-                'slip_file_path' => $storedFile['path'],
-                'slip_file_mime' => $storedFile['mime'],
-                'slip_file_size' => $storedFile['size'],
-                'slip_file_hash' => $storedFile['hash'],
-                'status' => 'PENDING',
-                'revision_count' => 0,
-            ]);
-
-            foreach ($validated['items'] as $item) {
-                PaymentReportItem::create([
-                    'payment_report_id' => $report->id,
-                    'payment_type_id' => (int) $item['payment_type_id'],
-                    'amount' => (int) $item['amount'],
-                    'notes' => trim((string) ($item['notes'] ?? '')) ?: null,
-                ]);
-            }
-
-            $fraudFlags = $this->fraudDetector->analyze($report);
-            ReportLog::create([
-                'payment_report_id' => $report->id,
-                'actor_type' => count($fraudFlags) > 0 ? 'system' : 'student',
-                'user_id' => null,
-                'actor_name' => count($fraudFlags) > 0 ? "{$report->student_name} (+Anti-Fraud)" : $report->student_name,
-                'action' => 'SUBMITTED',
-                'previous_status' => null,
-                'new_status' => 'PENDING',
-                'notes' => count($fraudFlags) > 0
-                    ? 'Laporan diterima dengan '.count($fraudFlags).' peringatan Anti-Fraud.'
-                    : 'Laporan '.count($validated['items']).' item (Rp '.number_format($totalAmount, 0, ',', '.').') diterima di Private Storage.',
-                'ip_address' => $request->ip(),
-            ]);
-
-            return $report;
-        });
+        $this->grantAccess($request, $report);
 
         return redirect()->route('lapor.success', ['report_code' => $report->report_code])
-            ->with('success', "Laporan pembayaran berhasil diterima. Kode Lapor: {$report->report_code}");
+            ->with('success', 'Laporan diterima. Simpan kode lapor untuk memeriksa hasil verifikasi.');
     }
 
-    public function reportSuccess(string $reportCode): Response
+    public function reportSuccess(Request $request, string $reportCode): Response|RedirectResponse
     {
-        $report = PaymentReport::with([
-            'academicPeriod', 'faculty', 'studyProgram', 'paymentChannel', 'items.paymentType',
-        ])->where('report_code', $reportCode)->firstOrFail();
-
-        $verifyUrl = route('cek-status.index', ['code' => $report->report_code, 'identifier' => $report->student_identifier]);
+        $report = PaymentReport::with(['academicPeriod', 'faculty', 'studyProgram', 'paymentChannel', 'items.paymentType'])
+            ->where('report_code', $reportCode)->firstOrFail();
+        if (! $this->hasAccess($request, $report)) {
+            return redirect()->route('cek-status.index', ['code' => $reportCode]);
+        }
 
         return Inertia::render('Student/ReportSuccess', [
             'report' => $this->serializePublicReport($report),
-            'qrSvg' => $this->qrCodeService->svg($verifyUrl, 160),
+            'qrSvg' => $this->qrCodeService->svg(route('cek-status.index', ['code' => $reportCode]), 160),
         ]);
     }
 
-    public function trackStatus(Request $request): Response
-    {
-        $code = trim((string) $request->input('code', ''));
-        $identifier = trim((string) $request->input('identifier', ''));
-        $report = null;
-        $notFound = false;
-        $qrSvg = null;
-
-        if ($code !== '' && $identifier !== '') {
-            $found = PaymentReport::with([
-                'academicPeriod', 'faculty', 'studyProgram', 'paymentChannel',
-                'verifier:id,name', 'items.paymentType', 'logs',
-            ])
-                ->whereRaw('UPPER(report_code) = ?', [mb_strtoupper($code)])
-                ->whereRaw('LOWER(TRIM(student_identifier)) = ?', [mb_strtolower($identifier)])
-                ->first();
-
-            if ($found) {
-                $report = $this->serializePublicReport($found, true);
-                if ($found->status === 'VERIFIED') {
-                    $qrSvg = $this->qrCodeService->svg(
-                        route('bukti.download', ['report_code' => $found->report_code, 'identifier' => $found->student_identifier]),
-                        140
-                    );
-                }
-            } else {
-                $notFound = true;
-            }
-        }
-
-        // Demo shortcuts only in local environment for easy testing
-        $demoTickets = app()->isLocal()
-            ? PaymentReport::orderByDesc('id')->limit(6)->get(['report_code', 'student_identifier', 'student_name', 'status', 'total_amount'])
-            : [];
-
-        return Inertia::render('Student/TrackStatus', [
-            'query' => ['code' => $code, 'identifier' => $identifier],
-            'report' => $report,
-            'qrSvg' => $qrSvg,
-            'notFound' => $notFound,
-            'demoTickets' => $demoTickets,
-        ]);
-    }
-
-    public function reviseReport(Request $request, string $reportCode): RedirectResponse
+    public function trackStatus(Request $request): Response|RedirectResponse
     {
         $validated = $request->validate([
-            'student_identifier' => ['required', 'string', 'max:30'],
-            'reference_number' => ['required', 'string', 'max:100'],
-            'payment_date' => ['required', 'date', 'before_or_equal:today'],
-            'revision_note' => ['nullable', 'string', 'max:255'],
-            'slip_file' => ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:2048'],
+            'code' => ['nullable', 'string', 'max:30'],
+            'identifier' => ['nullable', 'string', 'max:30'],
         ]);
+        $code = mb_strtoupper(trim($validated['code'] ?? ''));
+        $identifier = trim($validated['identifier'] ?? '');
+        $found = $code !== '' ? PaymentReport::with([
+            'academicPeriod', 'faculty', 'studyProgram', 'paymentChannel',
+            'verifier:id,name', 'items.paymentType', 'logs',
+        ])->where('report_code', $code)->first() : null;
+        $notFound = false;
+        if ($identifier !== '') {
+            if ($found && mb_strtolower($identifier) === mb_strtolower($found->student_identifier)) {
+                $this->grantAccess($request, $found);
 
-        $report = PaymentReport::with('academicPeriod')
-            ->where('report_code', $reportCode)
-            ->whereRaw('LOWER(TRIM(student_identifier)) = ?', [mb_strtolower(trim($validated['student_identifier']))])
-            ->firstOrFail();
-
-        if ($report->status !== 'REJECTED') {
-            return back()->with('error', 'Hanya laporan berstatus DITOLAK yang dapat direvisi.');
+                return redirect()->route('cek-status.index', ['code' => $code]);
+            }
+            $notFound = true;
+            $found = null;
+        } elseif ($found && ! $this->hasAccess($request, $found)) {
+            $found = null;
         }
 
-        if ($report->revision_count >= PaymentReport::MAX_REVISIONS) {
-            return back()->with('error', 'Batas maksimal 3 kali revisi mandiri telah tercapai. Silakan hubungi Loket Keuangan UNSAP.');
-        }
+        return Inertia::render('Student/TrackStatus', [
+            'query' => ['code' => $code, 'identifier' => ''],
+            'report' => $found ? $this->serializePublicReport($found, true) : null,
+            'notFound' => $notFound,
+            ...($found?->status === 'REJECTED' ? $this->formOptions() : []),
+        ]);
+    }
 
+    public function reviseReport(ReportDataRequest $request, string $reportCode): RedirectResponse
+    {
+        $validated = $request->validated();
+        $report = PaymentReport::with('academicPeriod')->where('report_code', $reportCode)
+            ->whereRaw('LOWER(student_identifier) = ?', [mb_strtolower($validated['student_identifier'])])->firstOrFail();
         $newFile = null;
-        if ($request->hasFile('slip_file')) {
-            try {
-                $newFile = $this->storageService->store($request->file('slip_file'), $report->academicPeriod?->code ?? '20261');
-            } catch (\InvalidArgumentException $e) {
-                return back()->withErrors(['slip_file' => $e->getMessage()]);
+        try {
+            if ($request->hasFile('slip_file')) {
+                $newFile = $this->storageService->store($request->file('slip_file'), $report->academicPeriod->code);
             }
-        }
-
-        DB::transaction(function () use ($report, $validated, $newFile, $request) {
-            $update = [
-                'reference_number' => trim($validated['reference_number']),
-                'payment_date' => $validated['payment_date'],
-                'status' => 'REVISED',
-                'rejection_reason' => null,
-                'revision_count' => $report->revision_count + 1,
-                'locked_by' => null,
-                'locked_at' => null,
-            ];
-
+            DB::transaction(function () use ($report, $validated, $newFile, $request) {
+                $locked = PaymentReport::whereKey($report->id)->lockForUpdate()->firstOrFail();
+                abort_unless($locked->status === 'REJECTED', 409, 'Laporan ini sudah dikirim ulang atau diproses. Muat ulang status.');
+                abort_if($locked->revision_count >= PaymentReport::MAX_REVISIONS, 409, 'Batas tiga revisi tercapai. Hubungi Bagian Keuangan.');
+                // Keep the old slip and item snapshot for financial audit.
+                $before = $locked->toArray();
+                unset($before['submission_key']);
+                $before['items'] = $locked->items()->with('paymentType:id,name')->get()->toArray();
+                $locked->update([
+                    ...collect($validated)->only([
+                        'identifier_type', 'faculty_id', 'study_program_id', 'student_name', 'student_contact',
+                        'payment_channel_id', 'payment_date', 'reference_number',
+                    ])->all(),
+                    'student_identifier' => $validated['corrected_identifier'] ?? $locked->student_identifier,
+                    'total_amount' => (int) $validated['slip_total_amount'],
+                    ...($newFile ? [
+                        'slip_file_path' => $newFile['path'], 'slip_file_mime' => $newFile['mime'],
+                        'slip_file_size' => $newFile['size'], 'slip_file_hash' => $newFile['hash'],
+                    ] : []),
+                    'status' => 'REVISED', 'rejection_reason' => null,
+                    'revision_count' => $locked->revision_count + 1,
+                    'verified_by' => null, 'verified_at' => null, 'locked_by' => null, 'locked_at' => null,
+                ]);
+                $locked->items()->delete();
+                $locked->items()->createMany($validated['items']);
+                ReportLog::create([
+                    'payment_report_id' => $locked->id, 'actor_type' => 'student',
+                    'actor_name' => $locked->student_name, 'action' => 'REVISED',
+                    'previous_status' => 'REJECTED', 'new_status' => 'REVISED',
+                    'notes' => $validated['revision_note'] ?? 'Mahasiswa memperbaiki laporan.',
+                    'metadata' => ['before' => $before],
+                    'ip_address' => $request->ip(),
+                ]);
+            });
+        } catch (Throwable $error) {
             if ($newFile) {
-                $update['slip_file_path'] = $newFile['path'];
-                $update['slip_file_mime'] = $newFile['mime'];
-                $update['slip_file_size'] = $newFile['size'];
-                $update['slip_file_hash'] = $newFile['hash'];
+                Storage::disk('local')->delete($newFile['path']);
             }
+            if ($error instanceof HttpExceptionInterface) {
+                return back()->with('error', $error->getMessage());
+            }
+            report($error);
 
-            $report->update($update);
+            return back()->withErrors(['slip_file' => 'Revisi belum tersimpan. Silakan kirim ulang.']);
+        }
+        $this->grantAccess($request, $report);
 
-            ReportLog::create([
-                'payment_report_id' => $report->id,
-                'actor_type' => 'student',
-                'user_id' => null,
-                'actor_name' => $report->student_name,
-                'action' => 'REVISED',
-                'previous_status' => 'REJECTED',
-                'new_status' => 'REVISED',
-                'notes' => "Revisi ke-{$report->revision_count}: ".($validated['revision_note'] ?: 'Perbaikan data & unggah ulang slip.'),
-                'ip_address' => $request->ip(),
-            ]);
-        });
-
-        return redirect()->route('cek-status.index', [
-            'code' => $report->report_code,
-            'identifier' => $report->student_identifier,
-        ])->with('success', "Revisi ke-{$report->revision_count} berhasil dikirim dan masuk antrean prioritas petugas.");
+        return redirect()->route('cek-status.index', ['code' => $reportCode])
+            ->with('success', 'Perbaikan diterima dan menunggu pemeriksaan ulang petugas.');
     }
 
     public function downloadVerificationProof(Request $request, string $reportCode): Response
@@ -330,34 +244,48 @@ class PublicPortalController extends Controller
         $report = PaymentReport::with([
             'academicPeriod', 'faculty', 'studyProgram', 'paymentChannel', 'verifier:id,name', 'items.paymentType',
         ])->where('report_code', $reportCode)->firstOrFail();
-
-        if ($report->status !== 'VERIFIED') {
-            abort(403, 'Bukti Verifikasi Digital hanya tersedia untuk laporan berstatus TERVERIFIKASI.');
-        }
-
-        // Require matching student identifier for public access (authenticated staff bypass)
-        if (! $request->user()) {
-            $identifier = trim((string) $request->query('identifier', ''));
-            if (mb_strtolower($identifier) !== mb_strtolower(trim($report->student_identifier))) {
-                abort(403, 'Akses ditolak. Sertakan NIM / No. Pendaftaran yang valid.');
-            }
-        }
-
-        $qrSvg = $this->qrCodeService->svg(
-            route('cek-status.index', ['code' => $report->report_code, 'identifier' => $report->student_identifier]),
-            156
-        );
+        $staff = $request->user()?->is_active && $request->user()->isVerifier();
+        abort_unless($staff || $this->hasAccess($request, $report), 403, 'Periksa status dengan kode lapor dan NIM / nomor PMB terlebih dahulu.');
+        abort_unless($report->status === 'VERIFIED', 403, 'Bukti verifikasi tersedia setelah laporan disetujui petugas.');
 
         return Inertia::render('Student/VerificationCertificate', [
             'report' => $this->serializePublicReport($report),
-            'qrSvg' => $qrSvg,
+            'qrSvg' => $this->qrCodeService->svg(route('cek-status.index', ['code' => $reportCode]), 156),
         ]);
+    }
+
+    private function grantAccess(Request $request, PaymentReport $report): void
+    {
+        $access = array_filter($request->session()->get('report_access', []), fn ($expires) => $expires > now()->timestamp);
+        $access[$report->id] = now()->addMinutes(30)->timestamp;
+        $request->session()->put('report_access', array_slice($access, -20, null, true));
+    }
+
+    private function hasAccess(Request $request, PaymentReport $report): bool
+    {
+        return ($request->session()->get('report_access', [])[$report->id] ?? 0) > now()->timestamp;
+    }
+
+    private function formOptions(): array
+    {
+        return [
+            'faculties' => Faculty::where('is_active', true)->orderBy('id')->get(),
+            'studyPrograms' => StudyProgram::where('is_active', true)->whereHas('faculty', fn ($q) => $q->where('is_active', true))->orderBy('faculty_id')->orderBy('id')->get(),
+            'channels' => PaymentChannel::where('is_active', true)->whereIn('bank_name', ['Bank BJB', 'Bank BNI'])->whereIn('channel_type', ['teller', 'digi', 'atm', 'transfer'])->orderBy('bank_name')->orderBy('id')->get(),
+            'paymentTypes' => PaymentType::with('faculties:id')->where('is_active', true)->orderBy('id')->get()->map(fn (PaymentType $type) => [
+                ...$type->only(['id', 'code', 'name', 'allow_registration_number', 'requires_notes', 'semester_rule', 'note_hint']),
+                'faculty_ids' => $type->faculties->pluck('id')->all(),
+            ]),
+        ];
     }
 
     private function serializePublicReport(PaymentReport $r, bool $includeLogs = false): array
     {
         $data = [
             'id' => $r->id,
+            'faculty_id' => $r->faculty_id,
+            'study_program_id' => $r->study_program_id,
+            'payment_channel_id' => $r->payment_channel_id,
             'report_code' => $r->report_code,
             'academic_period' => $r->academicPeriod?->name,
             'academic_period_code' => $r->academicPeriod?->code,
@@ -374,7 +302,6 @@ class PublicPortalController extends Controller
             'payment_date' => $r->payment_date?->format('Y-m-d'),
             'total_amount' => (int) $r->total_amount,
             'slip_file_size_kb' => max(1, (int) round($r->slip_file_size / 1024)),
-            'slip_file_hash' => $r->slip_file_hash,
             'status' => $r->status,
             'rejection_reason' => $r->rejection_reason,
             'revision_count' => $r->revision_count,
@@ -384,6 +311,7 @@ class PublicPortalController extends Controller
             'created_at' => $r->created_at?->format('Y-m-d H:i'),
             'items' => $r->items->map(fn ($it) => [
                 'id' => $it->id,
+                'payment_type_id' => $it->payment_type_id,
                 'payment_type' => $it->paymentType?->name,
                 'amount' => (int) $it->amount,
                 'notes' => $it->notes,
@@ -398,7 +326,7 @@ class PublicPortalController extends Controller
                 'action' => $lg->action,
                 'previous_status' => $lg->previous_status,
                 'new_status' => $lg->new_status,
-                'notes' => $lg->notes,
+                'notes' => in_array($lg->action, ['REJECTED', 'OVERRIDDEN'], true) ? $lg->notes : null,
                 'created_at' => $lg->created_at?->format('Y-m-d H:i:s'),
             ])->values()->all();
         }

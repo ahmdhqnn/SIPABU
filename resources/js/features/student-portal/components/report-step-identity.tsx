@@ -21,7 +21,7 @@ interface ReportStepIdentityProps {
     allowedPaymentCount: number;
     onChangeFaculty: (facultyId: string) => void;
     onChangeField: <K extends keyof ReportFormValues>(key: K, value: ReportFormValues[K]) => void;
-    onNext: () => void;
+    onNext?: () => void;
 }
 
 export function ReportStepIdentity({
@@ -47,6 +47,7 @@ export function ReportStepIdentity({
                     </p>
                 </div>
                 <Switch
+                    aria-label="Saya calon mahasiswa baru (PMB)"
                     checked={isPmb}
                     onCheckedChange={(checked) =>
                         onChangeField('identifier_type', (checked ? 'PMB' : 'NIM') as IdentifierType)
@@ -57,12 +58,13 @@ export function ReportStepIdentity({
             <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2">
                 <FormField
                     label="Fakultas"
+                    htmlFor="faculty-id"
                     required
                     error={errors.faculty_id}
-                    description={`${allowedPaymentCount} jenis pembayaran berlaku untuk fakultas terpilih`}
+                    description={data.faculty_id ? `${allowedPaymentCount} jenis pembayaran tersedia untuk fakultas ini.` : 'Pilih fakultas untuk menampilkan program studi.'}
                 >
                     <Select value={data.faculty_id} onValueChange={onChangeFaculty}>
-                        <SelectTrigger>
+                        <SelectTrigger id="faculty-id">
                             <SelectValue placeholder="Pilih Fakultas..." />
                         </SelectTrigger>
                         <SelectContent>
@@ -75,12 +77,14 @@ export function ReportStepIdentity({
                     </Select>
                 </FormField>
 
-                <FormField label="Program Studi" required error={errors.study_program_id}>
+                <FormField label="Program Studi"
+                    htmlFor="study-program-id" required error={errors.study_program_id}>
                     <Select
+                        disabled={!data.faculty_id || filteredProdis.length === 0}
                         value={data.study_program_id}
                         onValueChange={(val) => onChangeField('study_program_id', val)}
                     >
-                        <SelectTrigger>
+                        <SelectTrigger id="study-program-id">
                             <SelectValue placeholder="Pilih Program Studi..." />
                         </SelectTrigger>
                         <SelectContent>
@@ -140,12 +144,14 @@ export function ReportStepIdentity({
                 />
             </FormField>
 
+            {onNext && (
             <div className="flex justify-end pt-2">
-                <Button type="button" size="lg" onClick={onNext}>
+                <Button type="button" size="lg" className="h-auto min-h-11 w-full whitespace-normal sm:w-auto" onClick={onNext}>
                     <span>Lanjut ke Rincian Pembayaran</span>
                     <ArrowRight className="size-4" />
                 </Button>
             </div>
+            )}
         </div>
     );
 }

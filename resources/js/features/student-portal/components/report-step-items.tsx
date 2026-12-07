@@ -24,8 +24,8 @@ interface ReportStepItemsProps {
     onAddItem: () => void;
     onRemoveItem: (index: number) => void;
     onUpdateItem: (index: number, patch: Partial<ReportItemInput>) => void;
-    onBack: () => void;
-    onNext: () => void;
+    onBack?: () => void;
+    onNext?: () => void;
 }
 
 export function ReportStepItems({
@@ -65,7 +65,7 @@ export function ReportStepItems({
                             className="space-y-4 rounded-md border border-border/80 bg-transparent p-4 transition-colors"
                         >
                             <div className="flex items-center justify-between">
-                                <div className="flex items-center gap-2">
+                                <div className="flex min-w-0 flex-wrap items-center gap-2">
                                     <Badge variant="secondary" className="font-mono text-xs">
                                         ITEM #{idx + 1}
                                     </Badge>
@@ -92,6 +92,7 @@ export function ReportStepItems({
                             <div className="grid grid-cols-1 items-start gap-3.5 sm:grid-cols-2">
                                 <FormField
                                     label="Jenis Pembayaran"
+                                    htmlFor={`payment-type-${idx}`}
                                     required
                                     error={typeError}
                                 >
@@ -101,7 +102,7 @@ export function ReportStepItems({
                                             onUpdateItem(idx, { payment_type_id: val })
                                         }
                                     >
-                                        <SelectTrigger>
+                                        <SelectTrigger id={`payment-type-${idx}`}>
                                             <SelectValue placeholder="Pilih Jenis Pembayaran..." />
                                         </SelectTrigger>
                                         <SelectContent>
@@ -116,13 +117,15 @@ export function ReportStepItems({
 
                                 <FormField
                                     label="Nominal Item (Rp)"
+                                    htmlFor={`item-amount-${idx}`}
                                     required
                                     error={amountError}
                                 >
                                     <Input
+                                        id={`item-amount-${idx}`}
                                         type="number"
                                         min={1000}
-                                        step={1000}
+                                        step={1}
                                         value={item.amount}
                                         onChange={(e) =>
                                             onUpdateItem(idx, { amount: e.target.value })
@@ -135,6 +138,7 @@ export function ReportStepItems({
 
                             <FormField
                                 label="Keterangan Rincian"
+                                htmlFor={`item-notes-${idx}`}
                                 required={Boolean(selectedPt?.requires_notes)}
                                 error={notesError}
                                 description={
@@ -145,6 +149,7 @@ export function ReportStepItems({
                                 }
                             >
                                 <Input
+                                    id={`item-notes-${idx}`}
                                     value={item.notes}
                                     onChange={(e) => onUpdateItem(idx, { notes: e.target.value })}
                                     placeholder={
@@ -164,38 +169,40 @@ export function ReportStepItems({
             <Button
                 type="button"
                 variant="outline"
-                className="w-full border-dashed"
+                className="h-auto min-h-11 w-full whitespace-normal border-dashed py-3"
                 onClick={onAddItem}
-                disabled={items.length >= 10}
+                disabled={items.length >= 24}
             >
                 <Plus className="size-4" />
-                <span>Tambah Jenis Pembayaran Lain (di Slip Bank BJB yang Sama)</span>
+                <span>Tambah Jenis Pembayaran</span>
             </Button>
 
-            <div className="flex items-center justify-between border-y border-border bg-yellow-muted/35 px-4 py-3.5">
+            <div className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center border-y border-border bg-yellow-muted/35 px-4 py-3.5">
                 <div>
                     <div className="text-xs font-medium text-foreground">
                         Total Nominal Slip ({items.length} item)
                     </div>
                     <div className="text-[11px] text-muted-foreground">
-                        Pastikan angka ini sama persis dengan nominal yang tertera di slip Bank BJB
+                        Pastikan angka ini sama persis dengan nominal yang tertera di bukti pembayaran
                     </div>
                 </div>
-                <div className="font-mono text-xl font-bold text-foreground tabular-nums">
+                <div className="max-w-full break-words font-mono text-xl font-bold text-foreground tabular-nums">
                     {formatCurrency(totalNominal)}
                 </div>
             </div>
 
+            {onNext && (
             <div className="flex flex-col-reverse justify-between gap-2 pt-2 sm:flex-row">
                 <Button type="button" variant="outline" size="lg" onClick={onBack}>
                     <ArrowLeft className="size-4" />
                     <span>Kembali</span>
                 </Button>
-                <Button type="button" size="lg" onClick={onNext}>
-                    <span>Lanjut ke Unggah Slip BJB</span>
+                <Button type="button" size="lg" className="h-auto min-h-11 whitespace-normal" onClick={onNext}>
+                    <span>Lanjut ke Unggah Bukti</span>
                     <ArrowRight className="size-4" />
                 </Button>
             </div>
+            )}
         </div>
     );
 }

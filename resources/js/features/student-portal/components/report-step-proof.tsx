@@ -1,3 +1,4 @@
+import { DatePicker } from '@/shared/ui/date-picker';
 import {
     ArrowLeft,
     BookOpenCheck,
@@ -5,12 +6,11 @@ import {
     FileText,
     Loader2,
     Send,
-    ShieldCheck,
     UploadCloud,
 } from 'lucide-react';
 import { FormField } from '@/shared/components/form-field';
 import { Button } from '@/shared/ui/button';
-import { Checkbox } from '@/shared/ui/checkbox';
+import { TurnstileChallenge } from '@/shared/components/turnstile-challenge';
 import { Input } from '@/shared/ui/input';
 import {
     Select,
@@ -32,11 +32,10 @@ interface ReportStepProofProps {
     compressing: boolean;
     processing: boolean;
     fileMeta: CompressedSlipResult | null;
-    turnstileState: 'idle' | 'loading' | 'verified';
+    challengeResetKey: number;
     errors: Partial<Record<string, string>>;
     onChangeField: <K extends keyof ReportFormValues>(key: K, value: ReportFormValues[K]) => void;
     onFileSelect: (file: File | undefined) => void;
-    onVerifyTurnstile: () => void;
     onOpenGuide: () => void;
     onBack: () => void;
     onSubmit: () => void;
@@ -50,28 +49,31 @@ export function ReportStepProof({
     compressing,
     processing,
     fileMeta,
-    turnstileState,
+    challengeResetKey,
     errors,
     onChangeField,
     onFileSelect,
-    onVerifyTurnstile,
     onOpenGuide,
     onBack,
     onSubmit,
 }: ReportStepProofProps) {
+    const selectedChannel = channels.find(channel => String(channel.id) === data.payment_channel_id);
     return (
-        <div className="space-y-5">
+        <fieldset disabled={processing} className="min-w-0 space-y-5">
+            <p className="text-xs leading-relaxed text-muted-foreground">Transfer boleh dari bank mana pun ke rekening UNSAP di BJB atau BNI. Teller hanya BJB atau BNI. Berlaku untuk semua jenis pembayaran. Gunakan nomor rekening dan nama penerima dari informasi resmi kampus. Verifikasi dilakukan manual oleh petugas.</p>
             <FormField
-                label="Kanal Pembayaran Bank BJB"
+                label="Metode Pembayaran dan Bank Tujuan"
+                htmlFor="payment-channel-id"
                 required
                 error={errors.payment_channel_id}
             >
                 <Select
+                    disabled={processing || channels.length === 0}
                     value={data.payment_channel_id}
                     onValueChange={(val) => onChangeField('payment_channel_id', val)}
                 >
-                    <SelectTrigger>
-                        <SelectValue placeholder="Pilih Kanal Bank BJB..." />
+                    <SelectTrigger id="payment-channel-id">
+                        <SelectValue placeholder="Pilih Metode & Bank Tujuan..." />
                     </SelectTrigger>
                     <SelectContent>
                         {channels.map((ch) => (
@@ -83,6 +85,12 @@ export function ReportStepProof({
                 </Select>
             </FormField>
 
+            {selectedChannel?.account_number && <div className="rounded-md border bg-muted/30 p-4 text-sm">
+                <p className="font-medium">Rekening penerima · {selectedChannel.bank_name}</p>
+                <p className="mt-1 font-mono">{selectedChannel.account_number}</p>
+                <p className="mt-1 text-muted-foreground">Atas nama {selectedChannel.account_holder}</p>
+            </div>}
+
             <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2">
                 <FormField
                     label="Tanggal Pembayaran di Slip"
@@ -90,17 +98,17 @@ export function ReportStepProof({
                     required
                     error={errors.payment_date}
                 >
-                    <Input
+                    <DatePicker
                         id="payment_date"
-                        type="date"
+
                         max={todayStr}
                         value={data.payment_date}
-                        onChange={(e) => onChangeField('payment_date', e.target.value)}
+                        onChange={(value) => onChangeField('payment_date', value)}
                     />
                 </FormField>
 
                 <FormField
-                    label="Nomor Referensi / Validasi BJB"
+                    label="Nomor Referensi / Validasi Transaksi"
                     htmlFor="reference_number"
                     required
                     error={errors.reference_number}
@@ -109,7 +117,7 @@ export function ReportStepProof({
                         id="reference_number"
                         value={data.reference_number}
                         onChange={(e) => onChangeField('reference_number', e.target.value)}
-                        placeholder="Contoh: BJB-DIGI-20261128-33190"
+                        placeholder="Contoh: REF-20261128-33190"
                         className="font-mono"
                     />
                 </FormField>
@@ -119,13 +127,13 @@ export function ReportStepProof({
             <div className="space-y-2">
                 <div className="flex items-center justify-between">
                     <span className="text-sm font-medium">
-                        Unggah Foto / PDF Slip Bank BJB <span className="text-destructive">*</span>
+                        Unggah Foto / PDF Bukti Pembayaran <span className="text-destructive">*</span>
                     </span>
                     <Button
                         type="button"
-                        variant="link"
+                        variant="ghost"
                         size="sm"
-                        className="h-auto p-0 text-xs"
+                        className="portal-nav-effect h-auto px-2 py-1 text-xs"
                         onClick={onOpenGuide}
                     >
                         <BookOpenCheck className="size-3.5" />
@@ -134,17 +142,17 @@ export function ReportStepProof({
                 </div>
 
                 <label className="group flex cursor-pointer flex-col items-center justify-center rounded-md border border-dashed border-border bg-transparent p-6 text-center transition-colors hover:border-yellow-deep/60 hover:bg-yellow-muted/20">
-                    <input
+                    <Input
                         type="file"
                         accept="image/jpeg,image/png,application/pdf"
-                        className="hidden"
+                        className="sr-only" disabled={compressing}
                         onChange={(e) => onFileSelect(e.target.files?.[0])}
                     />
 
                     {compressing ? (
                         <div className="flex flex-col items-center gap-2 py-2 text-sm text-muted-foreground">
                             <Loader2 className="size-6 animate-spin text-primary" />
-                            <span>Mengoptimalkan ukuran gambar (&le; 500 KB)...</span>
+                            <span>Menyiapkan bukti pembayaran...</span>
                         </div>
                     ) : fileMeta ? (
                         <div className="flex w-full items-center gap-4 text-left">
@@ -166,7 +174,7 @@ export function ReportStepProof({
                                     <span>
                                         {fileMeta.isPdf
                                             ? `Berkas PDF siap kirim (${fileMeta.compressedKb} KB)`
-                                            : `Terkompresi otomatis: ${fileMeta.originalKb} KB → ${fileMeta.compressedKb} KB`}
+                                            : `Ukuran berkas: ${fileMeta.compressedKb} KB`}
                                     </span>
                                 </div>
                                 <p className="text-xs text-muted-foreground">
@@ -183,7 +191,7 @@ export function ReportStepProof({
                                 Klik untuk memilih foto slip atau dokumen PDF
                             </div>
                             <p className="text-xs text-muted-foreground">
-                                JPG / PNG (otomatis dikompres &le; 500 KB) atau PDF maksimal 2 MB
+                                Unggah gambar JPG atau PNG, atau dokumen PDF maksimal 2 MB
                             </p>
                         </div>
                     )}
@@ -193,30 +201,14 @@ export function ReportStepProof({
                 )}
             </div>
 
-            {/* Cloudflare Turnstile Widget */}
-            <div className="flex items-center justify-between rounded-md border border-border bg-muted/25 px-4 py-3">
-                <div className="flex items-center gap-3">
-                    <Checkbox
-                        id="turnstile-check"
-                        checked={turnstileState === 'verified'}
-                        onCheckedChange={() => onVerifyTurnstile()}
-                    />
-                    <label
-                        htmlFor="turnstile-check"
-                        className="cursor-pointer text-xs font-medium select-none"
-                    >
-                        {turnstileState === 'verified'
-                            ? 'Terverifikasi aman oleh Cloudflare Turnstile'
-                            : turnstileState === 'loading'
-                              ? 'Memverifikasi keamanan sesi...'
-                              : 'Saya bukan robot (Verifikasi Keamanan)'}
-                    </label>
-                </div>
-                <div className="flex items-center gap-1 text-[11px] font-medium text-muted-foreground">
-                    <ShieldCheck className="size-4 text-yellow-deep" />
-                    <span className="hidden sm:inline">Turnstile</span>
-                </div>
-            </div>
+            <FormField label="Nominal yang tertera pada slip (Rp)" htmlFor="slip-total" required error={errors.slip_total_amount}
+                description={`Jumlah rincian: ${formatCurrency(totalNominal)}. Ketik nominal dari slip untuk mencocokkannya.`}>
+                <Input id="slip-total" inputMode="numeric" value={data.slip_total_amount}
+                    onChange={(e) => onChangeField('slip_total_amount', e.target.value.replace(/[^0-9]/g, ''))} />
+            </FormField>
+            <p className="text-xs text-muted-foreground">Data identitas, kontak, dan slip digunakan Bagian Keuangan untuk memeriksa pembayaran. Pastikan seluruh data sesuai bukti sebelum mengirim.</p>
+            <TurnstileChallenge resetKey={challengeResetKey} onToken={(token) => onChangeField('turnstile_token', token)} />
+            {errors.turnstile_token && <p role="alert" className="text-xs text-destructive">{errors.turnstile_token}</p>}
 
             <div className="flex flex-col-reverse justify-between gap-2 pt-2 sm:flex-row">
                 <Button type="button" variant="outline" size="lg" onClick={onBack}>
@@ -226,7 +218,8 @@ export function ReportStepProof({
                 <Button
                     type="button"
                     size="lg"
-                    disabled={processing || compressing}
+                    className="h-auto min-h-11 whitespace-normal"
+                    disabled={processing || compressing || !data.turnstile_token}
                     onClick={onSubmit}
                 >
                     {processing ? (
@@ -242,6 +235,6 @@ export function ReportStepProof({
                     )}
                 </Button>
             </div>
-        </div>
+        </fieldset>
     );
 }

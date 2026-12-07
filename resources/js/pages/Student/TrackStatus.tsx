@@ -7,7 +7,6 @@ import {
     Edit3,
     RefreshCw,
     Search,
-    Sparkles,
 } from 'lucide-react';
 import { PublicLayout } from '@/layouts/public-layout';
 import { RevisionFormCard } from '@/features/student-portal/components/revision-form-card';
@@ -17,19 +16,9 @@ import { PageHeader } from '@/shared/components/page-header';
 import { StatusBadge } from '@/shared/components/status-badge';
 import { Alert, AlertDescription, AlertTitle } from '@/shared/ui/alert';
 import { Button } from '@/shared/ui/button';
-import { Card } from '@/shared/ui/card';
 import { Input } from '@/shared/ui/input';
-import { cn } from '@/shared/lib/cn';
 import { formatCurrency } from '@/shared/lib/format';
-import type { PublicReportDto, ReportStatus } from '@/shared/types/domain';
-
-interface DemoTicketShortcut {
-    report_code: string;
-    student_identifier: string;
-    student_name: string;
-    status: ReportStatus;
-    total_amount: number;
-}
+import type { Faculty, StudyProgram, PaymentType, PaymentChannel, PublicReportDto } from '@/shared/types/domain';
 
 interface TrackStatusPageProps {
     query: {
@@ -37,16 +26,18 @@ interface TrackStatusPageProps {
         identifier: string;
     };
     report: PublicReportDto | null;
-    qrSvg: string | null;
     notFound: boolean;
-    demoTickets: DemoTicketShortcut[];
+    faculties?: Faculty[];
+    studyPrograms?: StudyProgram[];
+    paymentTypes?: PaymentType[];
+    channels?: PaymentChannel[];
 }
 
 export default function TrackStatus({
     query,
     report,
     notFound,
-    demoTickets,
+    faculties = [], studyPrograms = [], paymentTypes = [], channels = [],
 }: TrackStatusPageProps) {
     const [code, setCode] = useState(query?.code ?? '');
     const [identifier, setIdentifier] = useState(query?.identifier ?? '');
@@ -54,18 +45,9 @@ export default function TrackStatus({
 
     const handleSearch = (e: React.FormEvent) => {
         e.preventDefault();
-        router.get('/cek-status', {
+        router.post('/cek-status', {
             code: code.trim(),
             identifier: identifier.trim(),
-        });
-    };
-
-    const handleQuickTicket = (ticket: DemoTicketShortcut) => {
-        setCode(ticket.report_code);
-        setIdentifier(ticket.student_identifier);
-        router.get('/cek-status', {
-            code: ticket.report_code,
-            identifier: ticket.student_identifier,
         });
     };
 
@@ -75,7 +57,6 @@ export default function TrackStatus({
             <PublicLayout activeNav="lacak">
                 <div className="mx-auto max-w-4xl space-y-8">
                     <PageHeader
-                        eyebrow="03 / PELACAKAN & REVISI MANDIRI"
                         title="Pelacakan Status & Revisi Mandiri"
                         description="Masukkan kombinasi Kode Lapor dan NIM atau Nomor Pendaftaran PMB untuk memeriksa status verifikasi."
                     />
@@ -111,7 +92,7 @@ export default function TrackStatus({
                         </FormField>
                         <Button type="submit" size="default" className="w-full sm:w-auto">
                             <Search className="size-4" />
-                            <span>Lacak Tiket</span>
+                            <span>Cek Status Laporan</span>
                         </Button>
                     </form>
 
@@ -128,47 +109,6 @@ export default function TrackStatus({
                         </Alert>
                     )}
 
-                    {/* Local Dev Quick Demo Shortcuts */}
-                    {!report && demoTickets && demoTickets.length > 0 && (
-                        <div className="space-y-3">
-                            <div className="flex items-center gap-2">
-                                <Sparkles className="size-3.5 text-yellow-deep" />
-                                <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-muted-foreground">
-                                    Pintasan Tiket Demo Lokal
-                                </span>
-                            </div>
-                            <Card className="grid grid-cols-1 gap-0 overflow-hidden rounded-md py-0 sm:grid-cols-2">
-                                {demoTickets.map((t, idx) => {
-                                    const smLastRowStart =
-                                        demoTickets.length - (demoTickets.length % 2 || 2);
-                                    return (
-                                        <button
-                                            key={t.report_code}
-                                            type="button"
-                                            onClick={() => handleQuickTicket(t)}
-                                            className={cn(
-                                                'flex cursor-pointer items-center justify-between gap-3 border-border bg-transparent px-4 py-3.5 text-left transition-colors hover:bg-yellow-muted/30 focus-visible:bg-yellow-muted/35 focus-visible:outline-none',
-                                                idx < demoTickets.length - 1 && 'border-b',
-                                                idx >= smLastRowStart && 'sm:border-b-0',
-                                                idx % 2 === 0 && 'sm:border-r'
-                                            )}
-                                        >
-                                            <div className="min-w-0">
-                                                <div className="truncate text-sm font-medium text-foreground">
-                                                    {t.student_name}
-                                                </div>
-                                                <div className="truncate font-mono text-xs text-muted-foreground">
-                                                    {t.report_code} • {t.student_identifier}
-                                                </div>
-                                            </div>
-                                            <StatusBadge status={t.status} compact />
-                                        </button>
-                                    );
-                                })}
-                            </Card>
-                        </div>
-                    )}
-
                     {/* Found Report Detail */}
                     {report && (
                         <div className="space-y-6">
@@ -177,8 +117,7 @@ export default function TrackStatus({
                                 <Alert variant="success">
                                     <CheckCircle2 className="size-4" />
                                     <AlertTitle>
-                                        Pembayaran Telah Terverifikasi Resmi oleh Bagian Keuangan
-                                        UNSAP
+                                        Bukti pembayaran terverifikasi
                                     </AlertTitle>
                                     <AlertDescription className="space-y-3 pt-1">
                                         <p className="text-xs">
@@ -188,7 +127,7 @@ export default function TrackStatus({
                                         </p>
                                         <Button size="sm" asChild>
                                             <Link
-                                                href={`/bukti-verifikasi/${encodeURIComponent(report.report_code)}/download?identifier=${encodeURIComponent(report.student_identifier)}`}
+                                                href={`/bukti-verifikasi/${encodeURIComponent(report.report_code)}/download`}
                                             >
                                                 <Download className="size-4" />
                                                 <span>Buka &amp; Unduh Bukti Verifikasi Digital</span>
@@ -203,7 +142,7 @@ export default function TrackStatus({
                                 <Alert variant="destructive">
                                     <AlertCircle className="size-4" />
                                     <AlertTitle>
-                                        Laporan Ditolak — Perlu Perbaikan (Revisi{' '}
+                                        Perlu perbaikan (revisi{' '}
                                         {report.revision_count}/{report.max_revisions})
                                     </AlertTitle>
                                     <AlertDescription className="space-y-3 pt-1">
@@ -247,6 +186,7 @@ export default function TrackStatus({
                             {showRevision && report.status === 'REJECTED' && (
                                 <RevisionFormCard
                                     report={report}
+                                    faculties={faculties} studyPrograms={studyPrograms} paymentTypes={paymentTypes} channels={channels}
                                     onCancel={() => setShowRevision(false)}
                                     onSuccess={() => setShowRevision(false)}
                                 />
@@ -278,7 +218,7 @@ export default function TrackStatus({
                                     <div className="grid grid-cols-2 gap-4 text-xs">
                                         <div>
                                             <span className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
-                                                Kanal Bank BJB
+                                                Metode & Bank Tujuan
                                             </span>
                                             <div className="mt-0.5 font-medium text-foreground">
                                                 {report.channel_name}
@@ -294,7 +234,7 @@ export default function TrackStatus({
                                         </div>
                                         <div className="col-span-2">
                                             <span className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
-                                                Nomor Referensi / Validasi BJB
+                                                Nomor Referensi / Validasi Transaksi
                                             </span>
                                             <div className="mt-0.5 font-mono font-medium text-foreground">
                                                 {report.reference_number}

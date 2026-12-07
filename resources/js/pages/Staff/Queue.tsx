@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Head, router, usePage } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import { FileSearch } from 'lucide-react';
 import { StaffLayout } from '@/layouts/staff-layout';
 import { FraudAlertCard } from '@/features/verification/components/fraud-alert-card';
@@ -8,6 +8,7 @@ import { QueueFilterBar } from '@/features/verification/components/queue-filter-
 import { QueueListPanel } from '@/features/verification/components/queue-list-panel';
 import { SlipViewerPanel } from '@/features/verification/components/slip-viewer-panel';
 import { VerificationDecisionCard } from '@/features/verification/components/verification-decision-card';
+import { Button } from '@/shared/ui/button';
 import { EmptyState } from '@/shared/components/empty-state';
 import { PageHeader } from '@/shared/components/page-header';
 import { useDebouncedCallback } from '@/shared/hooks/use-debounced-callback';
@@ -22,6 +23,8 @@ import type {
 } from '@/shared/types/domain';
 
 interface QueuePageProps {
+    totalFilteredAmount: number;
+    pagination: { current_page: number; last_page: number; total: number; from: number | null; to: number | null; prev_url: string | null; next_url: string | null };
     filters: QueueFilterState;
     reports: QueueRowDto[];
     selectedReport: InspectorReportDto | null;
@@ -32,6 +35,7 @@ interface QueuePageProps {
 }
 
 export default function Queue({
+    totalFilteredAmount, pagination,
     filters,
     reports,
     selectedReport,
@@ -43,7 +47,7 @@ export default function Queue({
     const { auth } = usePage<SharedPageProps>().props;
     const isAdmin = auth.user?.role === 'admin';
 
-    const [viewMode, setViewMode] = useState<'split' | 'table'>('split');
+    const [viewMode, setViewMode] = useState<'split' | 'table'>(selectedReport ? 'split' : 'table');
     const [localFilters, setLocalFilters] = useState<QueueFilterState>({ ...filters });
 
     const exportQuery = useMemo(() => {
@@ -53,11 +57,6 @@ export default function Queue({
         });
         return params.toString();
     }, [localFilters]);
-
-    const totalFilteredAmount = useMemo(
-        () => reports.reduce((sum, item) => sum + item.total_amount, 0),
-        [reports]
-    );
 
     const navigateWithFilters = (
         nextFilters: QueueFilterState,
@@ -130,9 +129,8 @@ export default function Queue({
             <Head title="Antrean Verifikasi" />
             <StaffLayout activeNav="queue" exportQuery={exportQuery}>
                 <PageHeader
-                    eyebrow="02 / VERIFIKASI & INSPECTOR"
-                    title="Antrean Verifikasi & Slip Inspector"
-                    description="Periksa bukti setoran Bank BJB, pantau peringatan Anti-Fraud 3 lapis, dan putuskan verifikasi pembayaran."
+                    title="Verifikasi Pembayaran"
+                    description="Periksa kesesuaian bukti dan rincian pembayaran sebelum menyetujui atau meminta perbaikan laporan."
                 />
 
                 <QueueFilterBar
@@ -149,7 +147,7 @@ export default function Queue({
                 />
 
                 {viewMode === 'split' ? (
-                    <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[360px_minmax(0,1fr)]">
+                    <div className="grid min-w-0 grid-cols-1 items-start gap-5 2xl:grid-cols-[minmax(0,280px)_minmax(0,1fr)]">
                         <QueueListPanel
                             reports={reports}
                             selectedId={selectedReport?.id}
@@ -158,13 +156,13 @@ export default function Queue({
                         />
 
                         {selectedReport ? (
-                            <div className="space-y-4">
+                            <div className="min-w-0 space-y-4">
                                 <FraudAlertCard
                                     fraudFlags={selectedReport.fraud_flags}
                                     onOpenMatchedTicket={(id) => handleSelectReport(id, true)}
                                 />
 
-                                <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[1.08fr_0.92fr]">
+                                <div className="grid grid-cols-1 items-start gap-4 2xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
                                     <SlipViewerPanel report={selectedReport} />
                                     <VerificationDecisionCard
                                         report={selectedReport}
@@ -175,9 +173,9 @@ export default function Queue({
                         ) : (
                             <EmptyState
                                 icon={FileSearch}
-                                title="Tidak Ada Tiket Terpilih"
-                                description="Pilih salah satu laporan di daftar antrean sebelah kiri untuk membuka Split-Screen Slip Inspector."
-                                className="min-h-[420px]"
+                                title="Belum Ada Laporan Terpilih"
+                                description="Pilih salah satu laporan di daftar antrean untuk membuka rincian pemeriksaan."
+                                className="min-w-0 min-h-60"
                             />
                         )}
                     </div>
@@ -187,6 +185,13 @@ export default function Queue({
                         onInspectReport={(id) => handleSelectReport(id, true)}
                     />
                 )}
+                <nav aria-label="Halaman antrean" className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4 text-xs">
+                    <span className="text-muted-foreground">{pagination.from ?? 0}–{pagination.to ?? 0} dari {pagination.total} laporan · halaman {pagination.current_page} dari {pagination.last_page}</span>
+                    <div className="flex gap-2">
+                        {pagination.prev_url && <Button variant="outline" size="sm" asChild><Link href={pagination.prev_url} preserveScroll>Sebelumnya</Link></Button>}
+                        {pagination.next_url && <Button variant="outline" size="sm" asChild><Link href={pagination.next_url} preserveScroll>Berikutnya</Link></Button>}
+                    </div>
+                </nav>
             </StaffLayout>
         </>
     );

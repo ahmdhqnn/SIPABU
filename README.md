@@ -1,58 +1,62 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# SIPABU UNSAP
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+SIPABU menerima laporan bukti pembayaran mahasiswa dan calon mahasiswa. Mahasiswa mengisi formulir, mengunggah slip, lalu menyimpan kode lapor. Petugas memeriksa bukti dan mutasi bank melalui dashboard.
 
-## About Laravel
+Aplikasi menggunakan Laravel, Inertia, React, TypeScript, Tailwind, dan komponen shadcn/ui. Daftar awal memuat 24 jenis pembayaran sesuai kebutuhan Upi. Tarif diisi mahasiswa sesuai slip.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Alur yang tersedia
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+- Formulir ponsel dengan NIM atau nomor PMB, fakultas/prodi, rincian gabungan, serta JPG/PNG/PDF.
+- Pencocokan jumlah rincian dengan nominal slip, kompresi gambar, dan Turnstile.
+- Kode lapor, kartu penerimaan yang dapat dicetak, pencarian status, dan maksimal tiga revisi.
+- Antrean per 25 laporan, kunci sepuluh menit, penampil slip, indikasi duplikasi, keputusan, dan riwayat audit.
+- Master data, akun petugas, pembatalan verifikasi oleh admin dengan alasan, poster QR, dan Excel tiga lembar.
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+Hasil terverifikasi mencatat bukti yang diperiksa. Pembaruan tagihan dan pembukaan KRS belum terhubung ke SIAKAD. Notifikasi WhatsApp/email dan pencocokan bank otomatis belum tersedia.
 
-## Learning Laravel
+## Menjalankan proyek
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+Gunakan PHP 8.3 atau lebih baru yang memenuhi `composer check-platform-reqs`, Composer, Node yang sesuai Vite, dan basis data. Untuk pemasangan baru, salin `.env.example` ke `.env`, isi pengaturan basis data dan alamat aplikasi, lalu jalankan perintah berikut. Untuk pemasangan yang sudah ada, pertahankan `.env` dan `APP_KEY`; ikuti panduan operasi untuk memperbarui aplikasi.
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
-
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
-
-```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+```sh
+composer install
+php artisan key:generate
+php artisan migrate
+php artisan db:seed
+php artisan sipabu:create-admin
+npm ci
+npm run build
+php artisan serve
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+Seeder utama hanya menambahkan master data yang belum ada. Seeder tidak membuat akun, transaksi, atau membuka penerimaan. Masuk dengan admin yang baru dibuat; periksa master, aktifkan periode yang benar, lalu buka penerimaan melalui Master Data.
 
-## Contributing
+Untuk contoh lokal, gunakan basis data terpisah:
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+```sh
+php artisan db:seed --class=DemoSeeder
+```
 
-## Code of Conduct
+DemoSeeder hanya berjalan pada `local` atau `testing`. Akun contoh `admin@unsap.ac.id`, `rina@unsap.ac.id`, dan `budi@unsap.ac.id` memakai kata sandi `password`. Jangan memasang demo pada basis data operasional. Seeder demo dapat mengembalikan pengaturan master dan kata sandi akun contoh.
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+## Pemeriksaan
 
-## Security Vulnerabilities
+```sh
+php artisan test
+npm run typecheck
+npm run build
+php vendor/bin/pint --test
+composer audit
+npm audit --omit=dev
+php artisan sipabu:check
+```
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+`sipabu:check` sengaja gagal pada konfigurasi pengembangan yang belum memenuhi syarat produksi. Perintah memeriksa konfigurasi, akun demo, master, periode, dan penyimpanan. Hasilnya belum membuktikan SOP, backup luar server, koneksi bank, atau kesiapan SIAKAD.
 
-## License
+## Dokumen pengerjaan
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+- [Kajian kebutuhan dan progres](docs/development-progress.md)
+- [Pemasangan dan operasi](docs/operations.md)
+- [Skenario penerimaan kampus](docs/acceptance-checklist.md)
+
+Slip berada di `storage/app/private/slips` dan hanya dibuka melalui rute petugas aktif. Direktori ini, basis data, `.env`, dan backup tidak boleh masuk Git atau direktori web publik.

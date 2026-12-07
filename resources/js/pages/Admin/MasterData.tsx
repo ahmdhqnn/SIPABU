@@ -1,3 +1,4 @@
+import { DataImportDialog } from '@/features/admin/components/data-import-dialog';
 import { Head } from '@inertiajs/react';
 import { StaffLayout } from '@/layouts/staff-layout';
 import { ChannelsTab } from '@/features/admin/components/channels-tab';
@@ -28,27 +29,27 @@ export default function MasterData({
 }: MasterDataPageProps) {
     return (
         <>
-            <Head title="Master Data UNSAP" />
+            <Head title="Manajemen Data" />
             <StaffLayout activeNav="master">
                 <PageHeader
-                    eyebrow="03 / MASTER DATA"
-                    title="Manajemen Master Data"
-                    description="Kelola periode akademik, sakelar formulir mahasiswa, fakultas, program studi, 24 pos jenis pembayaran, serta kanal resmi Bank BJB."
+                    title="Manajemen Data"
+                    actions={<DataImportDialog />}
+                    description="Kelola periode pelaporan, fakultas, program studi, jenis pembayaran, dan rekening penerima."
                 />
 
                 <Tabs defaultValue="periods" className="space-y-4">
-                    <TabsList className="w-full justify-start overflow-x-auto sm:w-fit">
+                    <TabsList className="grid w-full grid-cols-1 sm:grid-cols-2 xl:grid-cols-4">
                         <TabsTrigger value="periods">
                             Periode Akademik ({periods.length})
                         </TabsTrigger>
                         <TabsTrigger value="faculties">
-                            Fakultas &amp; Prodi ({faculties.length})
+                            Fakultas &amp; Program Studi ({faculties.length})
                         </TabsTrigger>
                         <TabsTrigger value="payment_types">
                             Jenis Pembayaran ({paymentTypes.length})
                         </TabsTrigger>
                         <TabsTrigger value="channels">
-                            Kanal Bank BJB ({channels.length})
+                            Rekening Pembayaran ({channels.length})
                         </TabsTrigger>
                     </TabsList>
 

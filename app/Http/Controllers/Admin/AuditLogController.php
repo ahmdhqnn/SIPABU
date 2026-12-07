@@ -27,9 +27,8 @@ class AuditLogController extends Controller
                 });
             })
             ->orderByDesc('id')
-            ->limit(200)
-            ->get()
-            ->map(fn (ReportLog $lg) => [
+            ->paginate(20)->withQueryString()
+            ->through(fn (ReportLog $lg) => [
                 'id' => $lg->id,
                 'payment_report_id' => $lg->payment_report_id,
                 'report_code' => $lg->paymentReport?->report_code ?? '#'.$lg->payment_report_id,

@@ -38,10 +38,10 @@ export function QueueDataTable({ reports, onInspectReport }: QueueDataTableProps
                     <TableRow>
                         <TableHead>Kode Lapor &amp; Tanggal</TableHead>
                         <TableHead>Mahasiswa &amp; Prodi</TableHead>
-                        <TableHead>Kanal &amp; Referensi BJB</TableHead>
-                        <TableHead className="text-right">Nominal</TableHead>
+                        <TableHead>Kanal &amp; Referensi Transaksi</TableHead>
+                        <TableHead className="whitespace-nowrap text-right">Nominal</TableHead>
                         <TableHead>Status &amp; Indikator</TableHead>
-                        <TableHead className="text-right">Aksi</TableHead>
+                        <TableHead className="whitespace-nowrap text-right">Aksi</TableHead>
                     </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -68,7 +68,7 @@ export function QueueDataTable({ reports, onInspectReport }: QueueDataTableProps
                                     {row.reference_number}
                                 </div>
                             </TableCell>
-                            <TableCell className="text-right">
+                            <TableCell className="whitespace-nowrap text-right">
                                 <div className="font-mono text-xs font-semibold">
                                     {formatCurrency(row.total_amount)}
                                 </div>
@@ -89,7 +89,7 @@ export function QueueDataTable({ reports, onInspectReport }: QueueDataTableProps
                                             className="gap-1 px-1.5 py-0 text-[10px]"
                                         >
                                             <AlertTriangle className="size-3" />
-                                            <span>{row.fraud_count} Red Flag</span>
+                                            <span>{row.fraud_count} Peringatan</span>
                                         </Badge>
                                     )}
                                     {row.lock.locked && !row.lock.by_me && (
@@ -103,7 +103,7 @@ export function QueueDataTable({ reports, onInspectReport }: QueueDataTableProps
                                     )}
                                 </div>
                             </TableCell>
-                            <TableCell className="text-right">
+                            <TableCell className="whitespace-nowrap text-right">
                                 <Button
                                     type="button"
                                     size="sm"

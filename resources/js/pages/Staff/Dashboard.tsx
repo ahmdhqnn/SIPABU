@@ -85,12 +85,11 @@ export default function Dashboard({
 
     return (
         <>
-            <Head title="Dashboard Analitik" />
+            <Head title="Ringkasan Keuangan" />
             <StaffLayout activeNav="dashboard">
                 <PageHeader
-                    eyebrow="01 / RINGKASAN OPERASIONAL"
-                    title="Dashboard Rekonsiliasi Keuangan"
-                    description={`Ringkasan penerimaan dan verifikasi bukti pembayaran Bank BJB pada periode ${activePeriod?.name ?? 'aktif'}.`}
+                    title="Ringkasan Keuangan"
+                    description={`Ringkasan seluruh laporan. Periode penerimaan baru: ${activePeriod?.name ?? 'belum diaktifkan'}. Nominal keuangan dihitung dari laporan terverifikasi.`}
                     actions={
                         <Button asChild>
                             <Link href="/verifikasi">
@@ -116,7 +115,7 @@ export default function Dashboard({
                         indexLabel="02"
                         title="Antrean Menunggu"
                         value={metrics.pendingCount}
-                        description={`${metrics.revisedCount} Revisi • ${metrics.fraudQueueCount} Red Flag`}
+                        description={`${metrics.revisedCount} Revisi • ${metrics.fraudQueueCount} Peringatan`}
                         icon={Clock}
                         trendTone="warning"
                         className="border-b border-border sm:border-l lg:border-b-0"
@@ -125,7 +124,7 @@ export default function Dashboard({
                         indexLabel="03"
                         title="Terverifikasi"
                         value={`${metrics.verifiedCount} / ${metrics.totalReports}`}
-                        description="Target verifikasi < 30 detik/slip"
+                        description="Laporan yang telah disetujui petugas"
                         icon={CheckCircle2}
                         trendTone="success"
                         className="border-b border-border sm:border-b-0 lg:border-l"
@@ -134,7 +133,7 @@ export default function Dashboard({
                         indexLabel="04"
                         title="Nominal Terverifikasi"
                         value={formatCurrency(metrics.verifiedAmount)}
-                        description="Siap rekonsiliasi mutasi Bank BJB"
+                        description="Siap rekonsiliasi mutasi rekening penerima"
                         icon={Wallet}
                         trendTone="primary"
                         className="border-border sm:border-l"
@@ -164,7 +163,7 @@ export default function Dashboard({
                                 Antrean Prioritas &amp; Terbaru
                             </CardTitle>
                             <CardDescription className="text-xs">
-                                Tiket berstatus Revisi Mandiri ditempatkan otomatis pada urutan
+                                Laporan berstatus Revisi Mandiri ditempatkan otomatis pada urutan
                                 teratas
                             </CardDescription>
                         </div>
@@ -229,7 +228,7 @@ export default function Dashboard({
                                                             className="gap-1 px-1.5 py-0 text-[10px]"
                                                         >
                                                             <AlertTriangle className="size-3" />
-                                                            <span>{row.fraud_count} Red Flag</span>
+                                                            <span>{row.fraud_count} Peringatan</span>
                                                         </Badge>
                                                     )}
                                                 </div>

@@ -24,6 +24,6 @@ class AcademicPeriod extends Model
 
     public static function current(): ?self
     {
-        return static::where('is_active', true)->first() ?? static::orderByDesc('id')->first();
+        return static::where('is_active', true)->first();
     }
 }

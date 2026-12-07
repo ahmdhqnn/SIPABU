@@ -39,8 +39,8 @@ interface ReportFormPageProps {
 
 const STEPS: Array<{ step: 1 | 2 | 3; title: string; subtitle: string }> = [
     { step: 1, title: 'Identitas Mahasiswa', subtitle: 'Fakultas, Prodi, NIM / PMB' },
-    { step: 2, title: 'Rincian Pembayaran', subtitle: 'Satu atau multi-item dalam satu slip' },
-    { step: 3, title: 'Bukti Slip Bank BJB', subtitle: 'Nomor referensi & unggah berkas' },
+    { step: 2, title: 'Rincian Pembayaran', subtitle: 'Satu atau beberapa jenis pembayaran' },
+    { step: 3, title: 'Bukti Pembayaran', subtitle: 'Nomor referensi & unggah berkas' },
 ];
 
 export default function ReportForm({
@@ -91,9 +91,8 @@ export default function ReportForm({
                     ) : (
                         <div className="space-y-8">
                             <PageHeader
-                                eyebrow="02 / FORMULIR PELAPORAN"
                                 title="Formulir Pelaporan Bukti Pembayaran"
-                                description="Lengkapi data sesuai slip setoran resmi Bank BJB untuk mendapatkan Kode Lapor unik."
+                                description="Lengkapi data sesuai slip pembayaran untuk mendapatkan Kode Lapor unik."
                                 badge={
                                     <Badge
                                         variant="outline"
@@ -105,12 +104,13 @@ export default function ReportForm({
                                 actions={
                                     <Button
                                         type="button"
-                                        variant="outline"
+                                        variant="ghost"
                                         size="sm"
+                                        className="portal-nav-effect"
                                         onClick={openGuide}
                                     >
                                         <BookOpenCheck className="size-4" />
-                                        <span>Panduan Slip BJB</span>
+                                        <span>Panduan Bukti Pembayaran</span>
                                     </Button>
                                 }
                             />
@@ -123,12 +123,14 @@ export default function ReportForm({
                                         const isCurrent = wizard.step === item.step;
                                         const isCompleted = wizard.step > item.step;
                                         return (
-                                            <button
+                                            <Button variant="ghost"
                                                 key={item.step}
+                                                disabled={wizard.form.processing}
+                                                aria-current={isCurrent ? 'step' : undefined}
                                                 type="button"
                                                 onClick={() => wizard.goToStep(item.step)}
                                                 className={cn(
-                                                    'flex cursor-pointer items-center gap-2.5 rounded-md px-2 py-1.5 text-left transition-colors',
+                                                    'h-auto min-h-10 whitespace-normal justify-start flex cursor-pointer items-center gap-2.5 rounded-md px-2 py-1.5 text-left transition-colors',
                                                     isCurrent
                                                         ? 'bg-yellow-muted/50 text-foreground'
                                                         : 'text-muted-foreground hover:bg-muted/60'
@@ -152,13 +154,13 @@ export default function ReportForm({
                                                 </span>
                                                 <div className="min-w-0">
                                                     <div className="truncate text-xs font-semibold sm:text-sm">
-                                                        {item.title}
+                                                        <span className="sm:hidden">{item.step === 1 ? 'Identitas' : item.step === 2 ? 'Rincian' : 'Bukti'}</span><span className="hidden sm:inline">{item.title}</span>
                                                     </div>
                                                     <div className="hidden truncate text-[11px] text-muted-foreground sm:block">
                                                         {item.subtitle}
                                                     </div>
                                                 </div>
-                                            </button>
+                                            </Button>
                                         );
                                     })}
                                 </div>
@@ -228,11 +230,10 @@ export default function ReportForm({
                                                 compressing={wizard.compressing}
                                                 processing={wizard.form.processing}
                                                 fileMeta={wizard.fileMeta}
-                                                turnstileState={wizard.turnstileState}
+                                                challengeResetKey={wizard.challengeResetKey}
                                                 errors={wizard.form.errors}
                                                 onChangeField={wizard.setField}
                                                 onFileSelect={wizard.handleFileSelect}
-                                                onVerifyTurnstile={wizard.verifyTurnstile}
                                                 onOpenGuide={openGuide}
                                                 onBack={() => wizard.goToStep(2)}
                                                 onSubmit={wizard.submitReport}
@@ -242,7 +243,7 @@ export default function ReportForm({
                                 </div>
 
                                 {/* Sticky Hairline Receipt Summary */}
-                                <aside className="space-y-4 border-t border-border pt-6 lg:sticky lg:top-20 lg:border-t-0 lg:border-l lg:pl-8 lg:pt-0">
+                                <aside className="min-w-0 space-y-4 border-t border-border pt-6 lg:sticky lg:top-20 lg:border-t-0 lg:border-l lg:pl-8 lg:pt-0">
                                     <div>
                                         <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
                                             RINGKASAN LAPORAN
@@ -275,12 +276,12 @@ export default function ReportForm({
                                             <span className="text-muted-foreground">
                                                 {wizard.form.data.identifier_type}
                                             </span>
-                                            <span className="font-mono font-medium">
+                                            <span className="min-w-0 break-all text-right font-mono font-medium">
                                                 {wizard.form.data.student_identifier || '—'}
                                             </span>
                                         </div>
                                         <div className="flex justify-between gap-2">
-                                            <span className="text-muted-foreground">Kanal BJB</span>
+                                            <span className="text-muted-foreground">Metode & Bank Tujuan</span>
                                             <span className="max-w-[180px] truncate font-medium">
                                                 {selectedChannel?.channel_name ?? '—'}
                                             </span>
@@ -315,7 +316,7 @@ export default function ReportForm({
                                     </div>
 
                                     <div className="ambient-yellow-subtle border-y border-border px-3 py-3.5">
-                                        <div className="flex items-baseline justify-between">
+                                        <div className="flex flex-wrap items-baseline justify-between gap-2">
                                             <span className="text-xs font-medium text-muted-foreground">
                                                 Total Slip
                                             </span>
@@ -328,8 +329,8 @@ export default function ReportForm({
                                     <div className="flex items-start gap-2 text-[11px] text-muted-foreground leading-relaxed">
                                         <ShieldCheck className="mt-0.5 size-3.5 shrink-0 text-yellow-deep" />
                                         <span>
-                                            Berkas disimpan di Private Storage dengan sidik jari
-                                            SHA-256 anti-duplikasi.
+                                            Bukti pembayaran disimpan dengan akses terbatas untuk
+                                            petugas keuangan.
                                         </span>
                                     </div>
                                 </aside>

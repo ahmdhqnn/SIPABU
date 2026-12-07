@@ -1,3 +1,4 @@
+import { RecordEditDialog } from './record-edit-dialog';
 import { useState } from 'react';
 import { router, useForm } from '@inertiajs/react';
 import { Plus } from 'lucide-react';
@@ -68,15 +69,14 @@ export function PeriodsTab({ periods }: PeriodsTabProps) {
 
     return (
         <>
-            <Card>
+            <Card className="gap-0 overflow-hidden">
                 <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b">
                     <div>
                         <CardTitle className="text-base">
-                            Periode Akademik &amp; Sakelar Penerimaan Form
+                            Periode Akademik dan Pelaporan
                         </CardTitle>
                         <CardDescription className="text-xs">
-                            Menutup sakelar formulir akan langsung mengunci pengiriman laporan baru
-                            di Portal Mahasiswa.
+                            Atur periode aktif dan ketersediaan pengiriman laporan pembayaran mahasiswa.
                         </CardDescription>
                     </div>
                     <Button type="button" size="sm" onClick={() => setDialogOpen(true)}>
@@ -85,7 +85,7 @@ export function PeriodsTab({ periods }: PeriodsTabProps) {
                     </Button>
                 </CardHeader>
                 <CardContent className="p-0">
-                    <Table>
+                    <Table pageSize={10}>
                         <TableHeader className="bg-muted/40">
                             <TableRow>
                                 <TableHead>Kode</TableHead>
@@ -101,7 +101,7 @@ export function PeriodsTab({ periods }: PeriodsTabProps) {
                                     <TableCell className="font-mono font-semibold">
                                         {period.code}
                                     </TableCell>
-                                    <TableCell className="font-medium">{period.name}</TableCell>
+                                    <TableCell className="font-medium">{period.name}<div className="mt-2"><RecordEditDialog title="Ubah Periode Akademik" url={`/admin/periods/${period.id}`} values={{ name: period.name }} fields={[{ key: 'name', label: 'Nama periode', required: true, maxLength: 100 }]} /></div></TableCell>
                                     <TableCell className="capitalize">
                                         <Badge variant="outline">{period.semester_type}</Badge>
                                     </TableCell>
@@ -134,6 +134,7 @@ export function PeriodsTab({ periods }: PeriodsTabProps) {
                                     <TableCell>
                                         <div className="flex items-center gap-2.5">
                                             <Switch
+                                                aria-label={`Buka pelaporan ${period.name}`}
                                                 checked={period.is_open_for_submission}
                                                 onCheckedChange={() =>
                                                     router.post(
@@ -173,6 +174,7 @@ export function PeriodsTab({ periods }: PeriodsTabProps) {
                         </DialogDescription>
                     </DialogHeader>
                     <form onSubmit={handleSubmit} className="space-y-4">
+<fieldset disabled={form.processing} className="min-w-0 space-y-4">
                         <FormField label="Kode Periode" required error={form.errors.code}>
                             <Input
                                 value={form.data.code}
@@ -196,6 +198,7 @@ export function PeriodsTab({ periods }: PeriodsTabProps) {
                             error={form.errors.semester_type}
                         >
                             <Select
+ disabled={form.processing}
                                 value={form.data.semester_type}
                                 onValueChange={(v) =>
                                     form.setData('semester_type', v as SemesterType)
@@ -223,7 +226,9 @@ export function PeriodsTab({ periods }: PeriodsTabProps) {
                                 Simpan Periode
                             </Button>
                         </DialogFooter>
-                    </form>
+
+</fieldset>
+</form>
                 </DialogContent>
             </Dialog>
         </>

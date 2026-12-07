@@ -1,3 +1,4 @@
+import { RecordEditDialog } from './record-edit-dialog';
 import { useState } from 'react';
 import { router, useForm } from '@inertiajs/react';
 import { Plus } from 'lucide-react';
@@ -28,7 +29,6 @@ import {
     SelectValue,
 } from '@/shared/ui/select';
 import { Switch } from '@/shared/ui/switch';
-import { cn } from '@/shared/lib/cn';
 import type { DegreeLevel, Faculty } from '@/shared/types/domain';
 
 interface FacultiesTabProps {
@@ -84,8 +84,7 @@ export function FacultiesTab({ faculties }: FacultiesTabProps) {
                             {faculties.length} Fakultas &amp; Program Studi Resmi UNSAP
                         </CardTitle>
                         <CardDescription className="text-xs">
-                            Klik badge Program Studi untuk mengaktifkan atau menonaktifkan pilihan
-                            secara dinamis.
+                            Kelola nama fakultas, program studi, dan ketersediaannya pada formulir pelaporan.
                         </CardDescription>
                     </div>
                     <div className="flex flex-wrap gap-2">
@@ -124,8 +123,10 @@ export function FacultiesTab({ faculties }: FacultiesTabProps) {
                                         </span>
                                     </div>
                                     <h4 className="mt-1.5 text-sm font-semibold">{fac.name}</h4>
+                                    <div className="mt-3"><RecordEditDialog title="Ubah Fakultas" url={`/admin/faculties/${fac.id}`} values={{ code: fac.code, name: fac.name }} fields={[{ key: 'code', label: 'Kode fakultas', required: true, maxLength: 20 }, { key: 'name', label: 'Nama fakultas', required: true }]} /></div>
                                 </div>
                                 <Switch
+                                    aria-label={`Aktifkan ${fac.name}`}
                                     checked={Boolean(fac.is_active)}
                                     onCheckedChange={() =>
                                         router.post(
@@ -139,28 +140,15 @@ export function FacultiesTab({ faculties }: FacultiesTabProps) {
 
                             <div className="flex flex-wrap gap-1.5">
                                 {fac.study_programs?.map((sp) => (
-                                    <button
-                                        key={sp.id}
-                                        type="button"
-                                        onClick={() =>
-                                            router.post(
-                                                `/admin/study-programs/${sp.id}/toggle`,
-                                                {},
-                                                { preserveScroll: true }
-                                            )
-                                        }
-                                        className={cn(
-                                            'inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs transition-colors cursor-pointer',
-                                            sp.is_active
-                                                ? 'bg-secondary/60 hover:bg-secondary text-secondary-foreground'
-                                                : 'opacity-45 line-through bg-muted'
-                                        )}
-                                    >
-                                        <span>{sp.name}</span>
-                                        <span className="font-mono text-[10px] text-muted-foreground">
-                                            {sp.degree}
-                                        </span>
-                                    </button>
+                                    <div key={sp.id} className="flex w-full flex-wrap items-center justify-between gap-3 rounded-md border p-3">
+                                        <div className="min-w-0 flex-1"><p className="text-sm font-medium">{sp.name}</p><p className="text-xs text-muted-foreground">{sp.degree} · {sp.is_active ? 'Aktif' : 'Nonaktif'}</p></div>
+                                        <Switch aria-label={`Aktifkan ${sp.name}`} checked={Boolean(sp.is_active)} onCheckedChange={() => router.post(`/admin/study-programs/${sp.id}/toggle`, {}, { preserveScroll: true })} />
+                                        <RecordEditDialog title="Ubah Program Studi" url={`/admin/study-programs/${sp.id}`} values={{ code: sp.code ?? '', name: sp.name, degree: sp.degree }} fields={[
+                                            { key: 'code', label: 'Kode program studi', required: true, maxLength: 20 },
+                                            { key: 'name', label: 'Nama program studi', required: true },
+                                            { key: 'degree', label: 'Jenjang', required: true, options: ['D3', 'S1', 'S2', 'Profesi'].map(value => ({ value, label: value })) },
+                                        ]} />
+                                    </div>
                                 ))}
                             </div>
                         </div>
@@ -178,6 +166,7 @@ export function FacultiesTab({ faculties }: FacultiesTabProps) {
                         </DialogDescription>
                     </DialogHeader>
                     <form onSubmit={submitFaculty} className="space-y-4">
+<fieldset disabled={facultyForm.processing} className="min-w-0 space-y-4">
                         <FormField label="Kode Singkatan" required error={facultyForm.errors.code}>
                             <Input
                                 value={facultyForm.data.code}
@@ -207,7 +196,9 @@ export function FacultiesTab({ faculties }: FacultiesTabProps) {
                                 Simpan Fakultas
                             </Button>
                         </DialogFooter>
-                    </form>
+
+</fieldset>
+</form>
                 </DialogContent>
             </Dialog>
 
@@ -221,8 +212,10 @@ export function FacultiesTab({ faculties }: FacultiesTabProps) {
                         </DialogDescription>
                     </DialogHeader>
                     <form onSubmit={submitProdi} className="space-y-4">
+<fieldset disabled={prodiForm.processing} className="min-w-0 space-y-4">
                         <FormField label="Fakultas Induk" required error={prodiForm.errors.faculty_id}>
                             <Select
+ disabled={prodiForm.processing}
                                 value={prodiForm.data.faculty_id}
                                 onValueChange={(v) => prodiForm.setData('faculty_id', v)}
                             >
@@ -250,6 +243,7 @@ export function FacultiesTab({ faculties }: FacultiesTabProps) {
                             </FormField>
                             <FormField label="Jenjang" required error={prodiForm.errors.degree}>
                                 <Select
+ disabled={prodiForm.processing}
                                     value={prodiForm.data.degree}
                                     onValueChange={(v) =>
                                         prodiForm.setData('degree', v as DegreeLevel)
@@ -287,7 +281,9 @@ export function FacultiesTab({ faculties }: FacultiesTabProps) {
                                 Simpan Program Studi
                             </Button>
                         </DialogFooter>
-                    </form>
+
+</fieldset>
+</form>
                 </DialogContent>
             </Dialog>
         </>

@@ -1,6 +1,5 @@
 import { Head, Link } from '@inertiajs/react';
 import {
-    ArrowUpRight,
     BookOpenCheck,
     FilePlus2,
     Lock,
@@ -49,29 +48,12 @@ export default function Home({ stats, activePeriod }: HomePageProps) {
                         {/* [ 01 ] Editorial Split Hero with Unclipped Blended UNSAP Yellow Atmosphere */}
                         <section className="grid grid-cols-1 items-center gap-8 border-b border-border pb-10 pt-2 lg:grid-cols-[1.15fr_0.85fr] lg:gap-12">
                             <div className="space-y-6">
-                                <div className="flex flex-wrap items-center gap-3 font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
-                                    <span>[ 01 ] PELAPORAN BUKTI PEMBAYARAN</span>
-                                    <span className="text-border">/</span>
-                                    <span>BANK BJB</span>
-                                    {activePeriod && (
-                                        <>
-                                            <span className="text-border">/</span>
-                                            <span className="text-yellow-deep">
-                                                {activePeriod.name}
-                                            </span>
-                                        </>
-                                    )}
-                                </div>
-
                                 <h1 className="max-w-xl text-3xl font-semibold tracking-tight text-foreground leading-[1.08] sm:text-4xl lg:text-[2.65rem]">
-                                    Pelaporan Bukti Pembayaran Kuliah UNSAP.
+                                    Pelaporan Pembayaran Mahasiswa
                                 </h1>
 
                                 <p className="max-w-xl text-sm text-muted-foreground leading-relaxed sm:text-[15px]">
-                                    Unggah bukti setoran Bank BJB dari Teller, BJB DIGI, ATM, atau
-                                    Transfer Antarbank tanpa antre di loket. Dapatkan Kode Lapor
-                                    langsung dan unduh Bukti Verifikasi Digital ber-QR resmi Bagian
-                                    Keuangan.
+                                    Sampaikan bukti pembayaran ke rekening UNSAP di BJB atau BNI melalui portal ini. Lengkapi laporan, simpan kode laporan, dan pantau hasil pemeriksaan petugas.
                                 </p>
 
                                 <div className="flex flex-col gap-3 pt-1 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
@@ -106,65 +88,29 @@ export default function Home({ stats, activePeriod }: HomePageProps) {
                                         </Button>
                                     </div>
 
-                                    <button
+                                    <Button variant="ghost"
                                         type="button"
                                         onClick={openGuide}
-                                        className="group inline-flex cursor-pointer items-center justify-center gap-2 self-center py-1.5 text-xs font-medium text-muted-foreground underline-offset-4 decoration-foreground/35 transition-colors hover:text-foreground hover:underline focus-visible:text-foreground focus-visible:outline-none sm:ml-2 sm:self-auto sm:text-sm"
+                                        className="portal-nav-effect self-center text-xs sm:self-auto sm:text-sm"
                                     >
-                                        <BookOpenCheck className="size-4 shrink-0 text-muted-foreground transition-colors group-hover:text-yellow-deep" />
-                                        <span>Panduan Slip</span>
-                                    </button>
+                                        <BookOpenCheck className="size-4 shrink-0" />
+                                        <span>Panduan Pembayaran</span>
+                                    </Button>
                                 </div>
                             </div>
 
-                            {/* Unclipped Diffused Yellow Light Field — blends naturally on all four sides */}
-                            <div className="relative isolate flex min-h-[250px] flex-col justify-between px-6 py-7 sm:min-h-[290px] sm:px-8">
-                                <div
-                                    aria-hidden="true"
-                                    className="ambient-yellow-orb pointer-events-none absolute -inset-12 -z-10 sm:-inset-16 lg:-inset-20"
-                                />
-
-                                <div className="flex items-center justify-between font-mono text-[11px] text-foreground/35 select-none">
-                                    <span>+</span>
-                                    <span className="tracking-[0.14em] uppercase">
-                                        UNSAP / SUMEDANG
-                                    </span>
-                                    <span>+</span>
+                            <section aria-label="Informasi layanan pembayaran" className="relative isolate min-w-0 overflow-hidden px-5 py-7 sm:px-8 sm:py-9">
+                                <div aria-hidden="true" className="ambient-yellow-blend pointer-events-none absolute inset-0 -z-10" />
+                                <div className="flex items-center justify-between gap-3 font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
+                                    <span aria-hidden="true">+</span><span>UNSAP / SUMEDANG</span><span aria-hidden="true">+</span>
                                 </div>
-
-                                <div className="my-6 space-y-3 border-y border-foreground/10 py-5">
-                                    <div className="flex items-center justify-between text-xs">
-                                        <span className="font-mono uppercase tracking-wider text-muted-foreground">
-                                            Kanal Mitra Resmi
-                                        </span>
-                                        <span className="font-mono font-medium text-foreground">
-                                            BANK BJB
-                                        </span>
-                                    </div>
-                                    <div className="flex items-center justify-between text-xs">
-                                        <span className="font-mono uppercase tracking-wider text-muted-foreground">
-                                            Integritas Berkas
-                                        </span>
-                                        <span className="font-mono font-medium text-foreground">
-                                            SHA-256 + PRIVATE STORAGE
-                                        </span>
-                                    </div>
-                                    <div className="flex items-center justify-between text-xs">
-                                        <span className="font-mono uppercase tracking-wider text-muted-foreground">
-                                            Dokumen Keluaran
-                                        </span>
-                                        <span className="inline-flex items-center gap-1 font-mono font-medium text-yellow-ink">
-                                            <span>SERTIFIKAT QR SAH</span>
-                                            <ArrowUpRight className="size-3.5" />
-                                        </span>
-                                    </div>
-                                </div>
-
-                                <div className="flex items-center justify-between font-mono text-[10px] tracking-[0.12em] text-muted-foreground uppercase">
-                                    <span>FIG 01. ALUR VALIDASI SLIP DIGITAL</span>
-                                    <span className="text-foreground/35 select-none">+</span>
-                                </div>
-                            </div>
+                                <dl className="my-6 space-y-4 border-y border-foreground/10 py-5">
+                                    <div className="grid grid-cols-[1fr_auto] items-baseline gap-4"><dt className="text-xs text-muted-foreground">Tujuan pembayaran</dt><dd className="text-right text-sm font-medium">BJB / BNI</dd></div>
+                                    <div className="grid grid-cols-[1fr_auto] items-baseline gap-4"><dt className="text-xs text-muted-foreground">Status laporan</dt><dd className="text-right text-sm font-medium">Dapat dipantau</dd></div>
+                                    <div className="grid grid-cols-[1fr_auto] items-baseline gap-4"><dt className="text-xs text-muted-foreground">Setelah disetujui</dt><dd className="text-right text-sm font-medium">Unduh bukti verifikasi</dd></div>
+                                </dl>
+                                <p className="text-xs leading-relaxed text-muted-foreground">Satu kode laporan untuk mengikuti proses pemeriksaan hingga bukti verifikasi tersedia.</p>
+                            </section>
                         </section>
 
                         {/* Forma 4-Column Hairline Metrics Strip */}
@@ -185,7 +131,7 @@ export default function Home({ stats, activePeriod }: HomePageProps) {
                                     02 / ANTREAN AKTIF
                                 </div>
                                 <div className="font-mono text-lg font-semibold tracking-tight tabular-nums text-foreground">
-                                    {stats.activeQueue} Tiket
+                                    {stats.activeQueue} Laporan
                                 </div>
                             </div>
                             <div className="space-y-1.5 border-border py-5 pr-4 lg:border-l lg:px-5">
@@ -193,7 +139,7 @@ export default function Home({ stats, activePeriod }: HomePageProps) {
                                     03 / CAKUPAN AKADEMIK
                                 </div>
                                 <div className="text-base font-semibold tracking-tight text-foreground sm:text-lg">
-                                    {stats.facultiesCount} Fakultas • {stats.prodisCount} Prodi
+                                    {stats.facultiesCount} Fakultas / {stats.prodisCount} Prodi
                                 </div>
                             </div>
                             <div className="space-y-1.5 border-l border-border py-5 pl-4 lg:px-5 lg:last:pr-0">

@@ -29,9 +29,9 @@ export function SlipViewerPanel({ report }: SlipViewerPanelProps) {
 
     return (
         <>
-            <Card className="overflow-hidden border bg-neutral-950 text-neutral-100 py-0 gap-0">
+            <Card className="min-w-0 overflow-hidden border bg-card text-card-foreground py-0 gap-0">
                 {/* Viewer Toolbar */}
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-neutral-900/95 px-3.5 py-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-muted/50 px-3.5 py-2.5">
                     <div className="flex flex-wrap items-center gap-1">
                         {!isPdf && (
                             <>
@@ -39,20 +39,20 @@ export function SlipViewerPanel({ report }: SlipViewerPanelProps) {
                                     type="button"
                                     variant="ghost"
                                     size="icon-sm"
-                                    className="size-7 text-slate-200 hover:bg-white/10 hover:text-white"
+                                    className="size-7 text-foreground hover:bg-accent hover:text-accent-foreground"
                                     onClick={() => viewer.adjustZoom(-0.25)}
                                     title="Perkecil"
                                 >
                                     <ZoomOut className="size-3.5" />
                                 </Button>
-                                <span className="min-w-11 text-center font-mono text-xs text-slate-200">
+                                <span className="min-w-11 text-center font-mono text-xs text-foreground">
                                     {Math.round(viewer.zoom * 100)}%
                                 </span>
                                 <Button
                                     type="button"
                                     variant="ghost"
                                     size="icon-sm"
-                                    className="size-7 text-slate-200 hover:bg-white/10 hover:text-white"
+                                    className="size-7 text-foreground hover:bg-accent hover:text-accent-foreground"
                                     onClick={() => viewer.adjustZoom(0.25)}
                                     title="Perbesar"
                                 >
@@ -62,7 +62,7 @@ export function SlipViewerPanel({ report }: SlipViewerPanelProps) {
                                     type="button"
                                     variant="ghost"
                                     size="icon-sm"
-                                    className="size-7 text-slate-200 hover:bg-white/10 hover:text-white"
+                                    className="size-7 text-foreground hover:bg-accent hover:text-accent-foreground"
                                     onClick={() => viewer.adjustRotate(-90)}
                                     title="Putar Kiri 90°"
                                 >
@@ -72,7 +72,7 @@ export function SlipViewerPanel({ report }: SlipViewerPanelProps) {
                                     type="button"
                                     variant="ghost"
                                     size="icon-sm"
-                                    className="size-7 text-slate-200 hover:bg-white/10 hover:text-white"
+                                    className="size-7 text-foreground hover:bg-accent hover:text-accent-foreground"
                                     onClick={() => viewer.adjustRotate(90)}
                                     title="Putar Kanan 90°"
                                 >
@@ -82,7 +82,7 @@ export function SlipViewerPanel({ report }: SlipViewerPanelProps) {
                                     type="button"
                                     variant="ghost"
                                     size="sm"
-                                    className="h-7 px-2 text-xs text-slate-300 hover:bg-white/10 hover:text-white"
+                                    className="h-7 px-2 text-xs text-foreground hover:bg-accent hover:text-accent-foreground"
                                     onClick={viewer.resetTransform}
                                 >
                                     Reset
@@ -90,7 +90,7 @@ export function SlipViewerPanel({ report }: SlipViewerPanelProps) {
                             </>
                         )}
                         {isPdf && (
-                            <span className="px-2 text-xs font-medium text-slate-300">
+                            <span className="px-2 text-xs font-medium text-muted-foreground">
                                 Dokumen PDF Resmi
                             </span>
                         )}
@@ -100,7 +100,7 @@ export function SlipViewerPanel({ report }: SlipViewerPanelProps) {
                         type="button"
                         variant="ghost"
                         size="sm"
-                        className="h-7 px-2.5 text-xs text-slate-200 hover:bg-white/10 hover:text-white"
+                        className="h-7 px-2.5 text-xs text-foreground hover:bg-accent hover:text-accent-foreground"
                         onClick={() => viewer.setFullscreenOpen(true)}
                     >
                         <Maximize2 className="size-3.5" />
@@ -110,7 +110,7 @@ export function SlipViewerPanel({ report }: SlipViewerPanelProps) {
 
                 {/* Interactive Stage */}
                 <div
-                    className="relative flex h-[460px] select-none items-center justify-center overflow-hidden bg-[radial-gradient(rgba(255,255,255,0.08)_1px,transparent_1px)] [background-size:18px_18px] cursor-grab active:cursor-grabbing"
+                    className="relative flex h-[460px] select-none items-center justify-center overflow-hidden bg-muted/30 cursor-grab active:cursor-grabbing"
                     onMouseDown={isPdf ? undefined : viewer.handleMouseDown}
                     onWheel={isPdf ? undefined : viewer.handleWheel}
                 >
@@ -125,7 +125,7 @@ export function SlipViewerPanel({ report }: SlipViewerPanelProps) {
                             src={report.slip_url}
                             alt={`Bukti Slip ${report.report_code}`}
                             draggable={false}
-                            className="pointer-events-none max-h-[88%] max-w-[88%] rounded-md border border-white/10 transition-transform duration-75"
+                            className="pointer-events-none max-h-[88%] max-w-[88%] rounded-md border border-border transition-transform duration-75"
                             style={{
                                 transform: `translate(${viewer.pan.x}px, ${viewer.pan.y}px) scale(${viewer.zoom}) rotate(${viewer.rotate}deg)`,
                             }}
@@ -134,19 +134,19 @@ export function SlipViewerPanel({ report }: SlipViewerPanelProps) {
                 </div>
 
                 {/* Cryptographic Metadata Bar */}
-                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 bg-neutral-900/95 px-3.5 py-2 text-[11px] text-neutral-400">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border bg-muted/50 px-3.5 py-2 text-[11px] text-muted-foreground">
                     <span>
-                        Private Storage • {report.slip_file_mime} ({report.slip_file_size_kb} KB)
+                        Berkas pembayaran · {report.slip_file_mime} ({report.slip_file_size_kb} KB)
                     </span>
                     <div className="flex items-center gap-1.5">
                         <span className="font-mono">
-                            SHA-256: {formatShortHash(report.slip_file_hash, 16)}
+                            Identitas berkas: {formatShortHash(report.slip_file_hash, 16)}
                         </span>
                         <CopyButton
                             value={report.slip_file_hash}
                             size="icon-sm"
                             variant="ghost"
-                            className="size-6 text-slate-300 hover:bg-white/10 hover:text-white"
+                            className="size-6 text-foreground hover:bg-accent hover:text-accent-foreground"
                         />
                     </div>
                 </div>
@@ -160,11 +160,11 @@ export function SlipViewerPanel({ report }: SlipViewerPanelProps) {
                             {report.report_code} — {report.student_name}
                         </DialogTitle>
                         <DialogDescription className="text-xs">
-                            No. Referensi BJB: <strong className="font-mono">{report.reference_number}</strong> •
+                            No. Referensi Transaksi: <strong className="font-mono">{report.reference_number}</strong> •
                             Total: <strong>{formatCurrency(report.total_amount)}</strong>
                         </DialogDescription>
                     </DialogHeader>
-                    <div className="flex flex-1 items-center justify-center overflow-auto rounded-lg border bg-neutral-950 p-4 min-h-[65vh]">
+                    <div className="flex flex-1 items-center justify-center overflow-auto rounded-lg border bg-muted/30 p-4 min-h-[65vh]">
                         {isPdf ? (
                             <iframe
                                 src={report.slip_url}

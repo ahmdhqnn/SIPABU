@@ -15,6 +15,7 @@ class QrPosterController extends Controller
 
     public function index(Request $request): Response
     {
+        $request->validate(['url' => ['nullable', 'url:http,https', 'max:2048']]);
         $url = trim((string) $request->query('url', url('/lapor')));
 
         return Inertia::render('Admin/QrPoster', [
@@ -25,6 +26,7 @@ class QrPosterController extends Controller
 
     public function svg(Request $request): HttpResponse
     {
+        $request->validate(['url' => ['nullable', 'url:http,https', 'max:2048'], 'size' => ['nullable', 'integer', 'min:120', 'max:1000']]);
         $url = trim((string) $request->query('url', url('/lapor')));
         $size = min(1000, max(120, (int) $request->query('size', 600)));
         $svg = $this->qrCodeService->svg($url, $size);

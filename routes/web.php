@@ -1,8 +1,10 @@
 <?php
 
 use App\Http\Controllers\Admin\AuditLogController;
+use App\Http\Controllers\Admin\DataImportController;
 use App\Http\Controllers\Admin\MasterDataController;
 use App\Http\Controllers\Admin\QrPosterController;
+use App\Http\Controllers\Admin\StudentController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\DashboardController;
@@ -18,11 +20,12 @@ Route::post('/lapor', [PublicPortalController::class, 'storeReport'])
     ->name('lapor.store');
 Route::get('/lapor/sukses/{report_code}', [PublicPortalController::class, 'reportSuccess'])->name('lapor.success');
 
-Route::match(['get', 'post'], '/cek-status', [PublicPortalController::class, 'trackStatus'])->name('cek-status.index');
+Route::match(['get', 'post'], '/cek-status', [PublicPortalController::class, 'trackStatus'])->middleware('throttle:status')->name('cek-status.index');
 Route::post('/revisi/{report_code}', [PublicPortalController::class, 'reviseReport'])
     ->middleware('throttle:lapor')
     ->name('revisi.store');
 Route::get('/bukti-verifikasi/{report_code}/download', [PublicPortalController::class, 'downloadVerificationProof'])
+    ->middleware('throttle:status')
     ->name('bukti.download');
 
 // ================= AUTENTIKASI INTERNAL =================
@@ -54,6 +57,15 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
     Route::post('/verifikasi/{report}/override', [VerificationController::class, 'overrideStatus'])->name('verifikasi.override');
 
     Route::prefix('admin')->name('admin.')->group(function () {
+        Route::get('/imports/{type}/template', [DataImportController::class, 'template'])->name('imports.template');
+        Route::post('/imports/{type}', [DataImportController::class, 'store'])->middleware('throttle:10,1')->name('imports.store');
+        Route::get('/students', [StudentController::class, 'index'])->name('students.index');
+        Route::post('/students', [StudentController::class, 'store'])->name('students.store');
+        Route::patch('/students/{student}', [StudentController::class, 'update'])->name('students.update');
+        Route::patch('/faculties/{faculty}', [MasterDataController::class, 'updateFaculty'])->name('faculties.update');
+        Route::patch('/study-programs/{studyProgram}', [MasterDataController::class, 'updateStudyProgram'])->name('prodis.update');
+        Route::patch('/periods/{period}', [MasterDataController::class, 'updatePeriod'])->name('periods.update');
+        Route::patch('/channels/{paymentChannel}', [MasterDataController::class, 'updateChannel'])->name('channels.update');
         Route::get('/master-data', [MasterDataController::class, 'index'])->name('master.index');
         Route::post('/periods', [MasterDataController::class, 'storePeriod'])->name('periods.store');
         Route::post('/periods/{period}/activate', [MasterDataController::class, 'activatePeriod'])->name('periods.activate');

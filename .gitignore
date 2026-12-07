@@ -44,7 +44,6 @@
 /.agents/
 AGENTS.md
 *.agent.md
-/prd_sipabu_unsap.md
 Homestead.json
 Homestead.yaml
 Thumbs.db
@@ -53,3 +52,7 @@ yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
 
+
+/storage/app/backups/
+/storage/app/uat/
+/output/

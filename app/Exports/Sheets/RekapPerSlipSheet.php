@@ -2,19 +2,22 @@
 
 namespace App\Exports\Sheets;
 
+use App\Exports\TextSafeValueBinder;
 use Illuminate\Support\Collection;
 use Maatwebsite\Excel\Concerns\Export;
 use Maatwebsite\Excel\Concerns\FromArray;
 use Maatwebsite\Excel\Concerns\ShouldAutoSize;
 use Maatwebsite\Excel\Concerns\WithColumnFormatting;
+use Maatwebsite\Excel\Concerns\WithCustomValueBinder;
 use Maatwebsite\Excel\Concerns\WithFreezePane;
 use Maatwebsite\Excel\Concerns\WithHeadings;
+use Maatwebsite\Excel\Concerns\WithStrictNullComparison;
 use Maatwebsite\Excel\Concerns\WithStyles;
 use Maatwebsite\Excel\Concerns\WithTitle;
 use PhpOffice\PhpSpreadsheet\Style\Fill;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 
-class RekapPerSlipSheet implements Export, FromArray, ShouldAutoSize, WithColumnFormatting, WithFreezePane, WithHeadings, WithStyles, WithTitle
+class RekapPerSlipSheet extends TextSafeValueBinder implements Export, FromArray, ShouldAutoSize, WithColumnFormatting, WithCustomValueBinder, WithFreezePane, WithHeadings, WithStrictNullComparison, WithStyles, WithTitle
 {
     public function __construct(private readonly Collection $reports) {}
 
@@ -34,8 +37,8 @@ class RekapPerSlipSheet implements Export, FromArray, ShouldAutoSize, WithColumn
             'No',
             'Kode Lapor',
             'Tanggal Bayar',
-            'Kanal BJB',
-            'No. Referensi BJB',
+            'Metode & Bank Tujuan',
+            'No. Referensi Transaksi',
             'NIM / No. Daftar',
             'Nama Mahasiswa',
             'Fakultas',

@@ -22,16 +22,19 @@ class DashboardController extends Controller
 
         $totalReports = PaymentReport::count();
         $todayCount = PaymentReport::whereDate('created_at', today())->count();
-        $activeQueue = PaymentReport::with(['faculty', 'studyProgram', 'items.paymentType'])
-            ->whereIn('status', ['PENDING', 'REVISED'])
+        $queueQuery = PaymentReport::whereIn('status', ['PENDING', 'REVISED']);
+        $pendingCount = (clone $queueQuery)->count();
+        $revisedCount = (clone $queueQuery)->where('status', 'REVISED')->count();
+        $activeQueue = (clone $queueQuery)->with(['faculty', 'studyProgram', 'items.paymentType'])
             ->orderByRaw("CASE WHEN status = 'REVISED' THEN 0 ELSE 1 END")
-            ->orderByDesc('id')
+            ->orderBy('id')
+            ->limit(6)
             ->get();
 
         $verifiedCount = PaymentReport::where('status', 'VERIFIED')->count();
         $verifiedAmount = (int) PaymentReport::where('status', 'VERIFIED')->sum('total_amount');
 
-        $fraudQueueCount = $activeQueue->filter(fn ($r) => count($this->fraudDetector->analyze($r)) > 0)->count();
+        $fraudQueueCount = $this->fraudDetector->flaggedQuery(clone $queueQuery)->count();
 
         $dailyTrend = [];
         $facultyBreakdown = [];
@@ -50,7 +53,7 @@ class DashboardController extends Controller
             }
 
             $facultyBreakdown = Faculty::withCount('studyPrograms')->get()->map(function (Faculty $f) {
-                $reports = PaymentReport::where('faculty_id', $f->id);
+                $reports = PaymentReport::where('faculty_id', $f->id)->where('status', 'VERIFIED');
 
                 return [
                     'code' => $f->code,
@@ -62,6 +65,9 @@ class DashboardController extends Controller
 
             $topPaymentTypes = PaymentReportItem::query()
                 ->join('payment_types', 'payment_types.id', '=', 'payment_report_items.payment_type_id')
+                ->join('payment_reports', 'payment_reports.id', '=', 'payment_report_items.payment_report_id')
+                ->whereNull('payment_reports.deleted_at')
+                ->where('payment_reports.status', 'VERIFIED')
                 ->select('payment_types.name', DB::raw('COUNT(*) as item_count'), DB::raw('SUM(payment_report_items.amount) as total_amount'))
                 ->groupBy('payment_types.id', 'payment_types.name')
                 ->orderByDesc('total_amount')
@@ -79,8 +85,8 @@ class DashboardController extends Controller
             'metrics' => [
                 'todayCount' => $todayCount,
                 'totalReports' => $totalReports,
-                'pendingCount' => $activeQueue->count(),
-                'revisedCount' => $activeQueue->where('status', 'REVISED')->count(),
+                'pendingCount' => $pendingCount,
+                'revisedCount' => $revisedCount,
                 'fraudQueueCount' => $fraudQueueCount,
                 'verifiedCount' => $verifiedCount,
                 'verifiedAmount' => $verifiedAmount,

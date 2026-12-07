@@ -1,3 +1,4 @@
+import { DataPagination, type PaginatedData } from '@/shared/components/data-pagination';
 import { useState } from 'react';
 import { Head, Link, router } from '@inertiajs/react';
 import { History, RotateCcw, Search, ShieldCheck } from 'lucide-react';
@@ -5,7 +6,7 @@ import { StaffLayout } from '@/layouts/staff-layout';
 import { EmptyState } from '@/shared/components/empty-state';
 import { PageHeader } from '@/shared/components/page-header';
 import { StatusBadge } from '@/shared/components/status-badge';
-import { AUDIT_ACTIONS } from '@/shared/constants/domain';
+import { AUDIT_ACTIONS, AUDIT_ACTION_LABELS } from '@/shared/constants/domain';
 import { useDebouncedCallback } from '@/shared/hooks/use-debounced-callback';
 import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
@@ -29,7 +30,7 @@ import {
 import type { ReportLogDto, ReportStatus } from '@/shared/types/domain';
 
 interface AuditLogsPageProps {
-    logs: ReportLogDto[];
+    logs: PaginatedData<ReportLogDto>;
     filters: {
         search: string;
         action: string;
@@ -57,19 +58,18 @@ export default function AuditLogs({ logs, filters }: AuditLogsPageProps) {
 
     return (
         <>
-            <Head title="Audit Trail Immutable" />
+            <Head title="Riwayat Aktivitas" />
             <StaffLayout activeNav="audit">
                 <PageHeader
-                    eyebrow="05 / AUDIT TRAIL"
-                    title="Audit Trail Keuangan (Immutable)"
-                    description="Seluruh aktivitas pengiriman, verifikasi, revisi, dan override tercatat permanen (append-only) dan dilindungi dari penghapusan."
+                    title="Riwayat Aktivitas"
+                    description="Telusuri pengiriman laporan, hasil pemeriksaan, perbaikan, dan perubahan keputusan petugas."
                     badge={
                         <Badge
                             variant="outline"
                             className="gap-1 border-yellow-deep/30 bg-yellow-muted/50 text-yellow-ink"
                         >
                             <ShieldCheck className="size-3.5 text-yellow-deep" />
-                            <span>Append-Only Log</span>
+                            <span>Riwayat tersimpan</span>
                         </Badge>
                     }
                 />
@@ -102,8 +102,8 @@ export default function AuditLogs({ logs, filters }: AuditLogsPageProps) {
                         <SelectContent>
                             <SelectItem value="ALL_ACT">Semua Aksi</SelectItem>
                             {AUDIT_ACTIONS.map((act) => (
-                                <SelectItem key={act} value={act}>
-                                    {act}
+                                <SelectItem key={AUDIT_ACTION_LABELS[act] ?? act} value={AUDIT_ACTION_LABELS[act] ?? act}>
+                                    {AUDIT_ACTION_LABELS[act] ?? act}
                                 </SelectItem>
                             ))}
                         </SelectContent>
@@ -126,7 +126,7 @@ export default function AuditLogs({ logs, filters }: AuditLogsPageProps) {
                     )}
                 </div>
 
-                {logs.length === 0 ? (
+                {logs.data.length === 0 ? (
                     <EmptyState
                         icon={History}
                         title="Tidak Ada Catatan Audit"
@@ -146,7 +146,7 @@ export default function AuditLogs({ logs, filters }: AuditLogsPageProps) {
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
-                                {logs.map((log) => (
+                                {logs.data.map((log) => (
                                     <TableRow key={log.id}>
                                         <TableCell className="font-mono text-xs text-muted-foreground">
                                             {log.created_at}
@@ -170,7 +170,7 @@ export default function AuditLogs({ logs, filters }: AuditLogsPageProps) {
                                         <TableCell>
                                             <div className="flex items-center gap-1.5 text-xs">
                                                 <Badge variant="outline" className="text-[10px]">
-                                                    {log.action}
+                                                    {AUDIT_ACTION_LABELS[log.action] ?? log.action}
                                                 </Badge>
                                                 <span className="text-muted-foreground">&rarr;</span>
                                                 <StatusBadge
@@ -189,6 +189,7 @@ export default function AuditLogs({ logs, filters }: AuditLogsPageProps) {
                                 ))}
                             </TableBody>
                         </Table>
+                        <DataPagination page={logs} />
                     </Card>
                 )}
             </StaffLayout>

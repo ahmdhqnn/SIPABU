@@ -2,19 +2,22 @@
 
 namespace App\Exports\Sheets;
 
+use App\Exports\TextSafeValueBinder;
 use Illuminate\Support\Collection;
 use Maatwebsite\Excel\Concerns\Export;
 use Maatwebsite\Excel\Concerns\FromArray;
 use Maatwebsite\Excel\Concerns\ShouldAutoSize;
 use Maatwebsite\Excel\Concerns\WithColumnFormatting;
+use Maatwebsite\Excel\Concerns\WithCustomValueBinder;
 use Maatwebsite\Excel\Concerns\WithFreezePane;
 use Maatwebsite\Excel\Concerns\WithHeadings;
+use Maatwebsite\Excel\Concerns\WithStrictNullComparison;
 use Maatwebsite\Excel\Concerns\WithStyles;
 use Maatwebsite\Excel\Concerns\WithTitle;
 use PhpOffice\PhpSpreadsheet\Style\Fill;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 
-class RincianPerItemSheet implements Export, FromArray, ShouldAutoSize, WithColumnFormatting, WithFreezePane, WithHeadings, WithStyles, WithTitle
+class RincianPerItemSheet extends TextSafeValueBinder implements Export, FromArray, ShouldAutoSize, WithColumnFormatting, WithCustomValueBinder, WithFreezePane, WithHeadings, WithStrictNullComparison, WithStyles, WithTitle
 {
     public function __construct(private readonly Collection $reports) {}
 
@@ -42,7 +45,7 @@ class RincianPerItemSheet implements Export, FromArray, ShouldAutoSize, WithColu
             'Jenis Pembayaran',
             'Keterangan Item',
             'Nominal Item (Rp)',
-            'No. Referensi BJB',
+            'No. Referensi Transaksi',
             'Status',
             'Waktu Verifikasi',
         ];

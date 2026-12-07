@@ -1,3 +1,4 @@
+import { RecordEditDialog } from './record-edit-dialog';
 import { useState } from 'react';
 import { router, useForm } from '@inertiajs/react';
 import { Plus, Settings2 } from 'lucide-react';
@@ -99,14 +100,14 @@ export function PaymentTypesTab({ paymentTypes, faculties }: PaymentTypesTabProp
 
     return (
         <>
-            <Card>
+            <Card className="gap-0 overflow-hidden">
                 <CardHeader className="flex flex-col gap-3 border-b sm:flex-row sm:items-center sm:justify-between">
                     <div>
                         <CardTitle className="text-base">
                             {paymentTypes.length} Jenis Pembayaran &amp; Aturan Pembatasan Fakultas
                         </CardTitle>
                         <CardDescription className="text-xs">
-                            Relasi Many-to-Many (<code>faculty_payment_type</code>) — kosongkan
+                            Pilih fakultas yang dapat menggunakan jenis pembayaran ini. Kosongkan
                             centang fakultas agar berlaku untuk Semua Fakultas.
                         </CardDescription>
                     </div>
@@ -117,7 +118,7 @@ export function PaymentTypesTab({ paymentTypes, faculties }: PaymentTypesTabProp
                 </CardHeader>
 
                 <CardContent className="p-0">
-                    <Table>
+                    <Table pageSize={10}>
                         <TableHeader className="bg-muted/40">
                             <TableRow>
                                 <TableHead className="w-12">No</TableHead>
@@ -142,7 +143,7 @@ export function PaymentTypesTab({ paymentTypes, faculties }: PaymentTypesTabProp
                                             {index + 1}
                                         </TableCell>
                                         <TableCell>
-                                            <div className="font-medium">{pt.name}</div>
+                                            <div className="font-medium">{pt.name}<div className="mt-2"><RecordEditDialog title="Ubah Jenis Pembayaran" url={`/admin/payment-types/${pt.id}`} values={{ name: pt.name, note_hint: pt.note_hint ?? '' }} fields={[{ key: 'name', label: 'Nama pembayaran', required: true }, { key: 'note_hint', label: 'Petunjuk pengisian', maxLength: 255 }]} /></div></div>
                                             {pt.note_hint && (
                                                 <div className="text-xs text-muted-foreground">
                                                     {pt.note_hint}
@@ -169,6 +170,7 @@ export function PaymentTypesTab({ paymentTypes, faculties }: PaymentTypesTabProp
                                         </TableCell>
                                         <TableCell>
                                             <Switch
+                                                aria-label={`Aktifkan ${pt.name}`}
                                                 checked={Boolean(pt.is_active)}
                                                 onCheckedChange={() =>
                                                     router.patch(

@@ -27,7 +27,7 @@ export async function processSlipFile(file: File): Promise<CompressedSlipResult>
         };
     }
 
-    if (!file.type.startsWith('image/')) {
+    if (!['image/jpeg', 'image/png'].includes(file.type)) {
         throw new Error('Format berkas wajib berupa JPG, PNG, atau PDF.');
     }
 
@@ -50,6 +50,7 @@ export async function processSlipFile(file: File): Promise<CompressedSlipResult>
             isPdf: false,
         };
     } catch {
+        if (file.size > MAX_PDF_BYTES) throw new Error('Gambar gagal dikompres. Gunakan JPG/PNG maksimal 2 MB atau foto ulang.');
         return {
             file,
             previewUrl: URL.createObjectURL(file),

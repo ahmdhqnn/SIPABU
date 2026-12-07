@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
-use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -14,16 +13,12 @@ class LoginController extends Controller
 {
     public function show(): Response|RedirectResponse
     {
-        if (Auth::check()) {
+        if (Auth::check() && Auth::user()->is_active) {
             return redirect()->route('verifikasi.index');
         }
+        Auth::logout();
 
-        return Inertia::render('Auth/Login', [
-            'isLocal' => app()->isLocal(),
-            'demoAccounts' => app()->isLocal()
-                ? User::where('is_active', true)->orderBy('id')->get(['name', 'email', 'role'])
-                : [],
-        ]);
+        return Inertia::render('Auth/Login');
     }
 
     public function store(Request $request): RedirectResponse
@@ -33,14 +28,7 @@ class LoginController extends Controller
             'password' => ['required', 'string'],
         ]);
 
-        $user = User::where('email', $credentials['email'])->first();
-        if ($user && ! $user->is_active) {
-            return back()->withErrors([
-                'email' => 'Akun petugas ini sedang dinonaktifkan oleh Super Admin.',
-            ])->onlyInput('email');
-        }
-
-        if (! Auth::attempt($credentials, $request->boolean('remember'))) {
+        if (! Auth::attempt([...$credentials, 'is_active' => true], $request->boolean('remember'))) {
             return back()->withErrors([
                 'email' => 'Email atau kata sandi tidak sesuai.',
             ])->onlyInput('email');

@@ -1,3 +1,4 @@
+import { Button } from '@/shared/ui/button';
 import { router } from '@inertiajs/react';
 import {
     ArrowRight,
@@ -32,35 +33,34 @@ interface PresetCardItem {
 const CHANNEL_ITEMS: PresetCardItem[] = [
     {
         id: 'ch_digi',
-        title: 'BJB DIGI / DIGI Mobile',
-        description: 'Unggah tangkapan layar bukti transaksi sukses dari aplikasi Mobile Banking BJB.',
-        badge: 'Populer',
+        title: 'Mobile / Internet Banking',
+        description: 'Transfer dari bank mana pun ke rekening UNSAP di BJB atau BNI.',
         icon: Smartphone,
     },
     {
         id: 'ch_teller',
-        title: 'Teller Bank BJB',
-        description: 'Unggah foto slip kertas setoran tunai resmi dengan validasi dan cap teller BJB.',
+        title: 'Teller BJB / BNI',
+        description: 'Laporkan setoran melalui teller BJB atau BNI ke rekening penerima UNSAP.',
         badge: 'Slip Kertas',
         icon: Building2,
     },
     {
         id: 'ch_atm',
-        title: 'ATM Bank BJB',
-        description: 'Unggah foto struk mesin ATM Bank BJB dengan nomor referensi tercetak jelas.',
+        title: 'Transfer melalui ATM',
+        description: 'ATM bank mana pun, dengan tujuan rekening UNSAP di BJB atau BNI.',
         icon: CreditCard,
     },
     {
         id: 'ch_transfer',
-        title: 'Transfer Antarbank ke BJB',
-        description: 'Pembayaran via BI-Fast, Virtual Account, atau transfer online ke rekening BJB UNSAP.',
+        title: 'Transfer Bank',
+        description: 'Transfer sesama bank atau antarbank ke BJB atau BNI. Pilih bank tujuan sesuai bukti.',
         icon: ArrowRightLeft,
     },
     {
         id: 'ch_multi',
-        title: 'Slip Gabungan Multi-Item',
-        description: 'Satu struk Bank BJB untuk membayar dua atau lebih pos biaya sekaligus tanpa duplikasi.',
-        badge: 'Multi-Item',
+        title: 'Pembayaran Gabungan',
+        description: 'Satu bukti pembayaran untuk membayar dua atau lebih pos biaya sekaligus tanpa duplikasi.',
+        badge: 'Gabungan',
         icon: Layers,
     },
     {
@@ -84,7 +84,7 @@ const PACKAGE_ITEMS: PresetCardItem[] = [
         id: 'pkg_multi',
         title: 'Paket UPP + Praktikum',
         description: 'Template dua baris item otomatis untuk pembayaran UPP digabung biaya Praktikum.',
-        badge: 'Multi-Item',
+        badge: 'Gabungan',
         icon: Layers,
     },
     {
@@ -136,15 +136,15 @@ const SERVICE_ITEMS: PresetCardItem[] = [
     {
         id: 'srv_cert',
         title: 'Bukti Verifikasi Digital',
-        description: 'Unduh sertifikat lunas resmi ber-QR Code keaslian setelah disetujui Bagian Keuangan.',
+        description: 'Cetak hasil verifikasi dengan QR pelacakan setelah bukti disetujui petugas.',
         badge: 'Resmi QR',
         icon: Award,
         actionType: 'track',
     },
     {
         id: 'srv_guide',
-        title: 'Panduan Visual Slip BJB',
-        description: 'Lihat contoh foto slip Teller dan tangkapan layar BJB DIGI agar cepat disetujui.',
+        title: 'Panduan Visual Bukti Pembayaran',
+        description: 'Periksa bagian bukti teller atau transfer yang harus terbaca sebelum mengunggah.',
         icon: BookOpenCheck,
         actionType: 'guide',
     },
@@ -199,13 +199,13 @@ export function ChannelPresetGrid({
                     );
 
                     return (
-                        <button
+                        <Button variant="ghost"
                             key={item.id}
                             type="button"
                             disabled={disabled}
                             onClick={() => handleCardAction(item)}
                             className={cn(
-                                'group flex flex-col justify-between gap-6 bg-transparent p-6 text-left transition-colors focus-visible:bg-yellow-muted/35 focus-visible:outline-none',
+                                'h-auto whitespace-normal rounded-none group flex flex-col justify-between gap-6 bg-transparent p-6 text-left transition-colors focus-visible:bg-yellow-muted/35 focus-visible:outline-none',
                                 cellBorders,
                                 disabled
                                     ? 'cursor-not-allowed opacity-50'
@@ -246,11 +246,11 @@ export function ChannelPresetGrid({
                                         ? 'Lihat Panduan'
                                         : item.actionType === 'track'
                                           ? 'Buka Layanan'
-                                          : 'Pilih & Lapor Slip'}
+                                          : 'Buat Laporan'}
                                 </span>
                                 <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-1" />
                             </div>
-                        </button>
+                        </Button>
                     );
                 })}
             </Card>
@@ -262,18 +262,18 @@ export function ChannelPresetGrid({
             <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
                 <div className="space-y-1">
                     <div className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
-                        INDEX_02 / KATALOG KANAL &amp; PAKET BIAYA
+                        LAYANAN PEMBAYARAN
                     </div>
                     <h2 className="text-xl font-semibold tracking-tight text-foreground">
-                        Pilih Kanal atau Paket Pembayaran
+                        Pilih Layanan Pembayaran
                     </h2>
                     <p className="text-xs text-muted-foreground">
-                        Pilih salah satu template di bawah untuk membuka formulir yang sudah terisi
+                        Pilih salah satu layanan di bawah untuk membuka formulir yang sudah terisi
                         otomatis.
                     </p>
                 </div>
                 <TabsList className="w-full sm:w-auto">
-                    <TabsTrigger value="kanal">Kanal BJB</TabsTrigger>
+                    <TabsTrigger value="kanal">Metode</TabsTrigger>
                     <TabsTrigger value="paket">Paket Biaya</TabsTrigger>
                     <TabsTrigger value="layanan">Layanan</TabsTrigger>
                 </TabsList>

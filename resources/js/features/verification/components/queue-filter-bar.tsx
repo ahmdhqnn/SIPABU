@@ -1,3 +1,4 @@
+import { DatePicker } from '@/shared/ui/date-picker';
 import { useState } from 'react';
 import {
     Columns2,
@@ -77,14 +78,14 @@ export function QueueFilterBar({
 
     return (
         <div className="space-y-3">
-            <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
+            <div className="flex flex-col gap-3">
                 {/* Status Tabs */}
                 <Tabs
                     value={filters.status || 'ACTIVE'}
                     onValueChange={(val) => onUpdateFilters({ status: val }, true)}
-                    className="w-full overflow-x-auto xl:w-auto"
+                    className="w-full"
                 >
-                    <TabsList className="w-max">
+                    <TabsList className="grid w-full grid-cols-2 sm:grid-cols-3 xl:grid-cols-6">
                         {QUEUE_STATUS_TABS.map((tab) => (
                             <TabsTrigger key={tab.value} value={tab.value} className="text-xs">
                                 {tab.label}
@@ -95,12 +96,13 @@ export function QueueFilterBar({
 
                 {/* Search + Filter Toggle + View Switcher */}
                 <div className="flex flex-wrap items-center gap-2">
-                    <div className="relative flex-1 sm:w-64 sm:flex-initial">
+                    <div className="relative min-w-0 flex-1">
                         <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
                         <Input
                             value={filters.search}
                             onChange={(e) => onSearchChange(e.target.value)}
-                            placeholder="Cari kode, NIM, nama, no. ref..."
+                            aria-label="Cari laporan pembayaran"
+                            placeholder="Cari kode, NIM, nama, atau referensi"
                             className="pl-9 text-xs h-9"
                         />
                     </div>
@@ -121,28 +123,12 @@ export function QueueFilterBar({
                         )}
                     </Button>
 
-                    <div className="inline-flex items-center rounded-lg border bg-muted/40 p-0.5">
-                        <Button
-                            type="button"
-                            variant={viewMode === 'split' ? 'secondary' : 'ghost'}
-                            size="sm"
-                            className="h-7 px-2.5 text-xs"
-                            onClick={() => onViewModeChange('split')}
-                        >
-                            <Columns2 className="size-3.5" />
-                            <span>Inspector</span>
-                        </Button>
-                        <Button
-                            type="button"
-                            variant={viewMode === 'table' ? 'secondary' : 'ghost'}
-                            size="sm"
-                            className="h-7 px-2.5 text-xs"
-                            onClick={() => onViewModeChange('table')}
-                        >
-                            <Table2 className="size-3.5" />
-                            <span>Tabel</span>
-                        </Button>
-                    </div>
+                    <Tabs value={viewMode} onValueChange={value => onViewModeChange(value as 'split' | 'table')}>
+                        <TabsList aria-label="Tampilan antrean">
+                            <TabsTrigger value="split"><Columns2 className="size-3.5" />Rincian</TabsTrigger>
+                            <TabsTrigger value="table"><Table2 className="size-3.5" />Tabel</TabsTrigger>
+                        </TabsList>
+                    </Tabs>
                 </div>
             </div>
 
@@ -206,10 +192,10 @@ export function QueueFilterBar({
                             }
                         >
                             <SelectTrigger size="sm" className="bg-background text-xs">
-                                <SelectValue placeholder="Semua 24 Jenis Bayar" />
+                                <SelectValue placeholder="Semua Jenis Pembayaran" />
                             </SelectTrigger>
                             <SelectContent>
-                                <SelectItem value="ALL_PT">Semua 24 Jenis Bayar</SelectItem>
+                                <SelectItem value="ALL_PT">Semua Jenis Pembayaran</SelectItem>
                                 {paymentTypes.map((pt) => (
                                     <SelectItem key={pt.id} value={String(pt.id)}>
                                         {pt.name}
@@ -228,10 +214,10 @@ export function QueueFilterBar({
                             }
                         >
                             <SelectTrigger size="sm" className="bg-background text-xs">
-                                <SelectValue placeholder="Semua Kanal BJB" />
+                                <SelectValue placeholder="Semua Metode & Bank Tujuan" />
                             </SelectTrigger>
                             <SelectContent>
-                                <SelectItem value="ALL_CH">Semua Kanal BJB</SelectItem>
+                                <SelectItem value="ALL_CH">Semua Metode & Bank Tujuan</SelectItem>
                                 {channels.map((ch) => (
                                     <SelectItem key={ch.id} value={String(ch.id)}>
                                         {ch.channel_name}
@@ -240,22 +226,22 @@ export function QueueFilterBar({
                             </SelectContent>
                         </Select>
 
-                        <Input
-                            type="date"
+                        <DatePicker
+
                             value={filters.date_from}
-                            onChange={(e) =>
-                                onUpdateFilters({ date_from: e.target.value }, true)
+                            onChange={(value) =>
+                                onUpdateFilters({ date_from: value }, true)
                             }
                             className="h-8 bg-background text-xs"
                             title="Dari Tanggal Bayar"
                         />
 
                         <div className="flex items-center gap-2">
-                            <Input
-                                type="date"
+                            <DatePicker
+
                                 value={filters.date_to}
-                                onChange={(e) =>
-                                    onUpdateFilters({ date_to: e.target.value }, true)
+                                onChange={(value) =>
+                                    onUpdateFilters({ date_to: value }, true)
                                 }
                                 className="h-8 bg-background text-xs"
                                 title="Sampai Tanggal Bayar"

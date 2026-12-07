@@ -36,8 +36,8 @@ interface ExcelPreviewDialogProps {
 }
 
 const SHEET_DESCRIPTIONS: Record<number, string> = {
-    0: 'Sheet 1 (Rekap_Per_Slip) — 1 baris merepresentasikan 1 transaksi/slip fisik Bank BJB untuk rekonsiliasi mutasi rekening koran.',
-    1: 'Sheet 2 (Rincian_Per_Item) — 1 baris merepresentasikan 1 pos biaya untuk input SIAKAD/buka kunci KRS & pembukuan anggaran.',
+    0: 'Sheet 1 (Rekap_Per_Slip) — 1 baris merepresentasikan 1 transaksi/bukti pembayaran untuk rekonsiliasi mutasi rekening koran.',
+    1: 'Sheet 2 (Rincian_Per_Item) — 1 baris merepresentasikan 1 pos biaya untuk input rekap SIAKAD & pembukuan anggaran.',
     2: 'Sheet 3 (Ringkasan_Summary) — Tabel agregat otomatis berdasarkan 24 Jenis Pembayaran dan 6 Fakultas UNSAP untuk laporan pimpinan.',
 };
 
@@ -46,6 +46,8 @@ export function ExcelPreviewDialog({
     onOpenChange,
     queryString = '',
 }: ExcelPreviewDialogProps) {
+    const [error, setError] = useState('');
+    const [previewCount, setPreviewCount] = useState(0);
     const [loading, setLoading] = useState(false);
     const [sheets, setSheets] = useState<SheetPreviewDto[]>([]);
     const [count, setCount] = useState(0);
@@ -55,16 +57,20 @@ export function ExcelPreviewDialog({
         if (!open) return;
         let cancelled = false;
         setLoading(true);
+        setError('');
+        setSheets([]);
         setActiveTab('0');
 
         const url = `/export/preview${queryString ? `?${queryString}` : ''}`;
         fetch(url, { headers: { Accept: 'application/json' } })
-            .then((res) => res.json())
+            .then((res) => { if (!res.ok) throw new Error('Pratinjau tidak dapat dimuat. Periksa sesi login dan filter.'); return res.json(); })
             .then((json) => {
                 if (cancelled) return;
                 setSheets(json.sheets ?? []);
                 setCount(json.count ?? 0);
+                setPreviewCount(json.preview_count ?? 0);
             })
+            .catch((error: unknown) => { if (!cancelled) setError(error instanceof Error ? error.message : 'Pratinjau tidak dapat dimuat.'); })
             .finally(() => {
                 if (!cancelled) setLoading(false);
             });
@@ -80,7 +86,7 @@ export function ExcelPreviewDialog({
 
     const isCurrencyCell = (sheetIndex: number, colIndex: number, val: unknown): val is number => {
         if (typeof val !== 'number') return false;
-        return sheetIndex < 2 ? colIndex === 10 : colIndex === 2;
+        return sheetIndex < 2 ? colIndex === 10 : colIndex === 2 || colIndex === 3;
     };
 
     return (
@@ -88,12 +94,11 @@ export function ExcelPreviewDialog({
             <DialogContent className="sm:max-w-5xl max-h-[90vh] flex flex-col">
                 <DialogHeader>
                     <div className="flex flex-wrap items-center gap-2">
-                        <DialogTitle>Pratinjau Export Excel 3-Sheet (.xlsx)</DialogTitle>
-                        <Badge variant="secondary">{count} Slip Terfilter</Badge>
+                        <DialogTitle>Pratinjau Unduh Excel 3-Sheet (.xlsx)</DialogTitle>
+                        <Badge variant="secondary">{count} slip terfilter · {previewCount} dalam pratinjau</Badge>
                     </div>
                     <DialogDescription>
-                        Format baku rekonsiliasi Bagian Keuangan UNSAP &amp; Bank BJB sesuai standar
-                        Header-Detail multi-sheet.
+                        Rekap laporan untuk pencocokan manual dengan mutasi rekening penerima oleh Bagian Keuangan UNSAP. Pratinjau dan ringkasannya memakai maksimal 50 slip pertama; unduhan memakai seluruh filter (maksimal 2.000 slip).
                     </DialogDescription>
                 </DialogHeader>
 
@@ -104,7 +109,7 @@ export function ExcelPreviewDialog({
                             sublabel="REKAP SLIP • RINCIAN ITEM • SUMMARY"
                             className="h-60"
                         />
-                    ) : sheets.length > 0 ? (
+                    ) : error ? (<p role="alert" className="p-4 text-sm text-destructive">{error}</p>) : sheets.length > 0 ? (
                         <Tabs value={activeTab} onValueChange={setActiveTab} className="flex flex-col gap-3">
                             <TabsList className="w-full justify-start overflow-x-auto sm:w-fit">
                                 {sheets.map((sheet, idx) => (
@@ -127,7 +132,7 @@ export function ExcelPreviewDialog({
                                     </Alert>
 
                                     <div className="max-h-[44vh] overflow-auto rounded-lg border">
-                                        <Table>
+                                        <Table pageSize={10}>
                                             <TableHeader className="bg-muted/70 sticky top-0 z-10">
                                                 <TableRow>
                                                     {sheet.headings.map((heading, hIdx) => (

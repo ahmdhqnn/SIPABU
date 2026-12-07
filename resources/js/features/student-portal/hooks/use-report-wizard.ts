@@ -19,6 +19,8 @@ export interface ReportItemInput {
 }
 
 export interface ReportFormValues {
+    submission_key: string;
+    slip_total_amount: string;
     identifier_type: IdentifierType;
     faculty_id: string;
     study_program_id: string;
@@ -50,21 +52,23 @@ export function useReportWizard({
     channels,
     activePeriod,
 }: UseReportWizardOptions) {
-    const todayStr = useMemo(() => new Date().toISOString().slice(0, 10), []);
+    const todayStr = useMemo(() => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' }), []);
     const [step, setStep] = useState<1 | 2 | 3>(1);
     const [clientError, setClientError] = useState<string>('');
     const [compressing, setCompressing] = useState<boolean>(false);
     const [fileMeta, setFileMeta] = useState<CompressedSlipResult | null>(null);
-    const [turnstileState, setTurnstileState] = useState<'idle' | 'loading' | 'verified'>('idle');
+    const [challengeResetKey, setChallengeResetKey] = useState(0);
 
     const defaultFacultyId = String(
-        faculties.find((f) => f.code === 'FTI')?.id ?? faculties[0]?.id ?? ''
+        ''
     );
     const defaultChannelId = String(
-        channels.find((c) => c.channel_type === 'digi')?.id ?? channels[0]?.id ?? ''
+        ''
     );
 
     const form = useForm<ReportFormValues>({
+        submission_key: crypto.randomUUID(),
+        slip_total_amount: '',
         identifier_type: 'NIM',
         faculty_id: defaultFacultyId,
         study_program_id: '',
@@ -82,7 +86,7 @@ export function useReportWizard({
     // Hydrate preset once on mount
     useEffect(() => {
         const findChannel = (type: string) =>
-            String(channels.find((c) => c.channel_type === type)?.id ?? channels[0]?.id ?? '');
+            String(channels.filter((c) => c.channel_type === type).length === 1 ? channels.find((c) => c.channel_type === type)?.id ?? '' : '');
         const findFaculty = (code: string) =>
             String(faculties.find((f) => f.code === code)?.id ?? defaultFacultyId);
         const findType = (code: string) =>
@@ -92,7 +96,7 @@ export function useReportWizard({
         let nextFacultyId = defaultFacultyId;
         let nextChannelId = defaultChannelId;
         let nextItems: ReportItemInput[] = [
-            { payment_type_id: findType('UPP_GANJIL'), amount: '', notes: '' },
+            { payment_type_id: '', amount: '', notes: '' },
         ];
 
         if (preset === 'ch_teller') nextChannelId = findChannel('teller');
@@ -111,14 +115,14 @@ export function useReportWizard({
             nextItems =
                 preset === 'pkg_pmb'
                     ? [
-                          { payment_type_id: findType('PMB'), amount: '300000', notes: 'Pendaftaran PMB' },
-                          { payment_type_id: findType('PKKMB'), amount: '450000', notes: '' },
-                          { payment_type_id: findType('JAKET'), amount: '200000', notes: '' },
+                          { payment_type_id: findType('PMB'), amount: '', notes: 'Pendaftaran PMB' },
+                          { payment_type_id: findType('PKKMB'), amount: '', notes: '' },
+                          { payment_type_id: findType('JAKET'), amount: '', notes: '' },
                       ]
                     : [{ payment_type_id: findType('PMB'), amount: '', notes: '' }];
         } else if (preset === 'pkg_fti') {
             nextFacultyId = findFaculty('FTI');
-            nextItems = [{ payment_type_id: findType('SKS_FTI'), amount: '', notes: '4 SKS' }];
+            nextItems = [{ payment_type_id: findType('SKS_FTI'), amount: '', notes: '' }];
         } else if (preset === 'pkg_fikes') {
             nextFacultyId = findFaculty('FIKES');
             nextItems = [
@@ -130,20 +134,19 @@ export function useReportWizard({
             nextItems = [{ payment_type_id: findType('PPLK'), amount: '', notes: '' }];
         }
 
-        const firstProdi = studyPrograms.find((sp) => sp.faculty_id === Number(nextFacultyId));
 
         form.setData((prev) => ({
             ...prev,
             identifier_type: nextIdentifierType,
             faculty_id: nextFacultyId,
-            study_program_id: firstProdi ? String(firstProdi.id) : '',
+            study_program_id: '',
             payment_channel_id: nextChannelId,
             items: nextItems,
         }));
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
-    const presetLabel = PRESET_LABELS[preset] ?? 'Pembayaran Bank BJB';
+    const presetLabel = PRESET_LABELS[preset] ?? 'Pembayaran';
 
     const selectedFaculty = useMemo(
         () => faculties.find((f) => f.id === Number(form.data.faculty_id)) ?? null,
@@ -158,9 +161,9 @@ export function useReportWizard({
     const allowedPaymentTypes = useMemo(() => {
         const fid = Number(form.data.faculty_id);
         return paymentTypes.filter(
-            (pt) => pt.faculty_ids.length === 0 || pt.faculty_ids.includes(fid)
+            (pt) => (pt.faculty_ids.length === 0 || pt.faculty_ids.includes(fid)) && (form.data.identifier_type !== 'PMB' || pt.allow_registration_number)
         );
-    }, [paymentTypes, form.data.faculty_id]);
+    }, [paymentTypes, form.data.faculty_id, form.data.identifier_type]);
 
     const totalNominal = useMemo(
         () => form.data.items.reduce((acc, it) => acc + parseNominalInput(it.amount), 0),
@@ -189,7 +192,6 @@ export function useReportWizard({
 
     const changeFaculty = (facultyId: string) => {
         const fid = Number(facultyId);
-        const firstProdi = studyPrograms.find((sp) => sp.faculty_id === fid);
         const nextAllowedIds = paymentTypes
             .filter((pt) => pt.faculty_ids.length === 0 || pt.faculty_ids.includes(fid))
             .map((pt) => pt.id);
@@ -197,7 +199,7 @@ export function useReportWizard({
         form.setData((prev) => ({
             ...prev,
             faculty_id: facultyId,
-            study_program_id: firstProdi ? String(firstProdi.id) : '',
+            study_program_id: '',
             items: prev.items.map((it) =>
                 it.payment_type_id && !nextAllowedIds.includes(Number(it.payment_type_id))
                     ? { ...it, payment_type_id: '' }
@@ -213,11 +215,15 @@ export function useReportWizard({
         form.setData((prev) => ({
             ...prev,
             [key]: value,
+            ...(key === 'identifier_type' && value === 'PMB' ? {
+                items: prev.items.map((item) => paymentTypes.find((type) => type.id === Number(item.payment_type_id))?.allow_registration_number
+                    ? item : { ...item, payment_type_id: '' }),
+            } : {}),
         }));
     };
 
     const addItem = () => {
-        if (form.data.items.length >= 10) return;
+        if (form.data.items.length >= 24) return;
         form.setData('items', [
             ...form.data.items,
             { payment_type_id: '', amount: '', notes: '' },
@@ -263,6 +269,9 @@ export function useReportWizard({
                 if (amt < 1000) {
                     return `Rincian Item #${i + 1}: nominal minimal Rp 1.000.`;
                 }
+                if (form.data.items.some((other, index) => index !== i && other.payment_type_id === it.payment_type_id)) {
+                    return 'Gabungkan nominal untuk jenis pembayaran yang sama dalam satu baris.';
+                }
                 const pt = paymentTypes.find((t) => t.id === Number(it.payment_type_id));
                 if (pt?.requires_notes && !it.notes.trim()) {
                     return `Rincian Item #${i + 1} (${pt.name}): kolom keterangan rincian wajib diisi.`;
@@ -290,6 +299,9 @@ export function useReportWizard({
     const handleFileSelect = async (file: File | undefined) => {
         if (!file) return;
         setClientError('');
+        if (fileMeta?.previewUrl) URL.revokeObjectURL(fileMeta.previewUrl);
+        setFileMeta(null);
+        form.setData('slip_file', null);
         setCompressing(true);
         try {
             const processed = await processSlipFile(file);
@@ -302,32 +314,37 @@ export function useReportWizard({
         }
     };
 
-    const verifyTurnstile = () => {
-        if (turnstileState === 'verified') return;
-        setTurnstileState('loading');
-        window.setTimeout(() => {
-            setTurnstileState('verified');
-            form.setData('turnstile_token', `turnstile-verified-${Date.now()}`);
-        }, 380);
-    };
-
     const submitReport = () => {
         setClientError('');
+        if (!form.data.payment_channel_id) {
+            setClientError('Pilih metode pembayaran dan bank tujuan sesuai bukti.');
+            return;
+        }
         if (!form.data.reference_number.trim()) {
-            setClientError('Nomor Referensi / Validasi Bank BJB wajib diisi.');
+            setClientError('Nomor Referensi / Validasi Transaksi wajib diisi.');
             return;
         }
         if (!form.data.slip_file) {
-            setClientError('Unggah foto atau PDF slip Bank BJB terlebih dahulu.');
+            setClientError('Unggah foto atau PDF bukti pembayaran terlebih dahulu.');
             return;
         }
-        if (turnstileState !== 'verified') {
+        if (!form.data.turnstile_token) {
             setClientError('Selesaikan verifikasi keamanan Cloudflare Turnstile terlebih dahulu.');
+            return;
+        }
+
+        for (const target of [1, 2] as const) {
+            const error = validateStep(target);
+            if (error) { setStep(target); setClientError(error); return; }
+        }
+        if (parseNominalInput(form.data.slip_total_amount) !== totalNominal) {
+            setClientError('Jumlah rincian harus sama dengan nominal pada slip.');
             return;
         }
 
         form.transform((data) => ({
             ...data,
+            slip_total_amount: parseNominalInput(data.slip_total_amount),
             faculty_id: Number(data.faculty_id),
             study_program_id: Number(data.study_program_id),
             payment_channel_id: Number(data.payment_channel_id),
@@ -340,7 +357,10 @@ export function useReportWizard({
 
         form.post('/lapor', {
             forceFormData: true,
+            onFinish: () => { form.setData('turnstile_token', ''); setChallengeResetKey((key) => key + 1); },
             onError: (errors) => {
+                if (Object.keys(errors).some((key) => key.startsWith('items'))) setStep(2);
+                else if (['faculty_id', 'study_program_id', 'identifier_type', 'student_identifier', 'student_name', 'student_contact'].some((key) => key in errors)) setStep(1);
                 const firstErr = Object.values(errors)[0];
                 setClientError(firstErr || 'Periksa kembali kelengkapan data formulir Anda.');
             },
@@ -360,7 +380,7 @@ export function useReportWizard({
         clientError,
         compressing,
         fileMeta,
-        turnstileState,
+        challengeResetKey,
         changeFaculty,
         setField,
         addItem,
@@ -368,7 +388,7 @@ export function useReportWizard({
         updateItem,
         goToStep,
         handleFileSelect,
-        verifyTurnstile,
+
         submitReport,
     };
 }

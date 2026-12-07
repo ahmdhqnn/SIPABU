@@ -1,5 +1,6 @@
+import { DataPagination, type PaginatedData } from '@/shared/components/data-pagination';
 import { useState } from 'react';
-import { Head, router, usePage } from '@inertiajs/react';
+import { Head, router, useForm, usePage } from '@inertiajs/react';
 import { KeyRound, Plus, Power } from 'lucide-react';
 import { StaffLayout } from '@/layouts/staff-layout';
 import { UserFormDialog } from '@/features/admin/components/user-form-dialog';
@@ -7,6 +8,9 @@ import { PageHeader } from '@/shared/components/page-header';
 import { Avatar, AvatarFallback } from '@/shared/ui/avatar';
 import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
+import { Input } from '@/shared/ui/input';
+import { FormField } from '@/shared/components/form-field';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/shared/ui/dialog';
 import { Card } from '@/shared/ui/card';
 import {
     Table,
@@ -20,11 +24,13 @@ import { getInitials } from '@/shared/lib/format';
 import type { SharedPageProps, StaffUserDto } from '@/shared/types/domain';
 
 interface UsersPageProps {
-    users: StaffUserDto[];
+    users: PaginatedData<StaffUserDto>;
 }
 
 export default function Users({ users }: UsersPageProps) {
     const { auth } = usePage<SharedPageProps>().props;
+    const [resetUser, setResetUser] = useState<StaffUserDto | null>(null);
+    const passwordForm = useForm({ password: '', password_confirmation: '' });
     const [dialogOpen, setDialogOpen] = useState(false);
 
     return (
@@ -32,9 +38,8 @@ export default function Users({ users }: UsersPageProps) {
             <Head title="Akun Petugas" />
             <StaffLayout activeNav="users">
                 <PageHeader
-                    eyebrow="04 / HAK AKSES PETUGAS"
                     title="Manajemen Akun Petugas"
-                    description="Atur hak akses Staf Verifikator dan Kepala Bagian Keuangan (RBAC), nonaktifkan akun, atau terbitkan kata sandi sementara."
+                    description="Kelola akun petugas, hak akses, status akun, dan kata sandi."
                     actions={
                         <Button type="button" onClick={() => setDialogOpen(true)}>
                             <Plus className="size-4" />
@@ -49,13 +54,13 @@ export default function Users({ users }: UsersPageProps) {
                             <TableRow>
                                 <TableHead>Nama Petugas</TableHead>
                                 <TableHead>Email Login</TableHead>
-                                <TableHead>Peran (RBAC)</TableHead>
+                                <TableHead>Peran</TableHead>
                                 <TableHead>Status Akun</TableHead>
                                 <TableHead className="text-right">Aksi Keamanan</TableHead>
                             </TableRow>
                         </TableHeader>
                         <TableBody>
-                            {users.map((staff) => {
+                            {users.data.map((staff) => {
                                 const isSelf = staff.id === auth.user?.id;
                                 return (
                                     <TableRow key={staff.id}>
@@ -109,13 +114,7 @@ export default function Users({ users }: UsersPageProps) {
                                                     variant="outline"
                                                     size="sm"
                                                     className="h-8 text-xs"
-                                                    onClick={() =>
-                                                        router.post(
-                                                            `/admin/users/${staff.id}/reset-password`,
-                                                            {},
-                                                            { preserveScroll: true }
-                                                        )
-                                                    }
+                                                    onClick={() => { passwordForm.reset(); passwordForm.clearErrors(); setResetUser(staff); }}
                                                 >
                                                     <KeyRound className="size-3.5" />
                                                     <span>Reset Password</span>
@@ -152,8 +151,29 @@ export default function Users({ users }: UsersPageProps) {
                             })}
                         </TableBody>
                     </Table>
+                        <DataPagination page={users} />
                 </Card>
 
+                <Dialog open={Boolean(resetUser)} onOpenChange={(open) => { if (!open) { setResetUser(null); passwordForm.reset(); } }}>
+                    <DialogContent>
+                        <DialogHeader><DialogTitle>Ganti kata sandi {resetUser?.name}</DialogTitle>
+                            <DialogDescription>Sesi login akun ini akan dicabut. Sampaikan kata sandi baru kepada petugas melalui saluran pribadi.</DialogDescription></DialogHeader>
+                        <form className="space-y-4" onSubmit={(event) => {
+                            event.preventDefault();
+                            if (resetUser) passwordForm.post(`/admin/users/${resetUser.id}/reset-password`, {
+                                preserveScroll: true, onSuccess: () => { setResetUser(null); passwordForm.reset(); },
+                            });
+                        }}>
+                            <FormField label="Kata sandi baru (minimal 12 karakter)" htmlFor="new-password" error={passwordForm.errors.password} required>
+                                <Input id="new-password" type="password" autoComplete="new-password" value={passwordForm.data.password} onChange={(e) => passwordForm.setData('password', e.target.value)} minLength={12} required />
+                            </FormField>
+                            <FormField label="Ulangi kata sandi baru" htmlFor="confirm-password" required>
+                                <Input id="confirm-password" type="password" autoComplete="new-password" value={passwordForm.data.password_confirmation} onChange={(e) => passwordForm.setData('password_confirmation', e.target.value)} required />
+                            </FormField>
+                            <Button type="submit" disabled={passwordForm.processing}>Simpan kata sandi</Button>
+                        </form>
+                    </DialogContent>
+                </Dialog>
                 <UserFormDialog open={dialogOpen} onOpenChange={setDialogOpen} />
             </StaffLayout>
         </>

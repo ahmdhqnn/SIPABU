@@ -24,7 +24,7 @@ export default function QrPoster({ defaultUrl }: QrPosterPageProps) {
     const [targetUrl, setTargetUrl] = useState(
         defaultUrl || 'https://sipabu.unsap.ac.id/lapor'
     );
-    const [title, setTitle] = useState('Lapor Bukti Bayar Bank BJB');
+    const [title, setTitle] = useState('Lapor Bukti Pembayaran UNSAP');
     const [subtitle, setSubtitle] = useState(
         'Pindai QR Code untuk melapor bukti bayar tanpa antre di loket'
     );
@@ -43,12 +43,11 @@ export default function QrPoster({ defaultUrl }: QrPosterPageProps) {
 
     return (
         <>
-            <Head title="Generator Poster QR Code" />
+            <Head title="Poster Layanan Pembayaran" />
             <StaffLayout activeNav="qr">
                 <div className="no-print">
                     <PageHeader
-                        eyebrow="06 / GENERATOR POSTER QR"
-                        title="Generator Poster QR Code Kampus"
+                        title="Poster Layanan Pembayaran"
                         description="Hasilkan poster QR Code siap cetak (A4 / A5) maupun vektor SVG untuk ditempel di loket keuangan dan mading fakultas."
                     />
                 </div>
@@ -170,7 +169,7 @@ export default function QrPoster({ defaultUrl }: QrPosterPageProps) {
                                         <div className="font-mono font-semibold text-neutral-950">
                                             03. Bukti Sah
                                         </div>
-                                        <div>Sertifikat QR lunas</div>
+                                        <div>Bukti verifikasi QR</div>
                                     </div>
                                 </div>
 
@@ -179,7 +178,7 @@ export default function QrPoster({ defaultUrl }: QrPosterPageProps) {
                                         {locationLabel}
                                     </div>
                                     <div className="mt-0.5 font-mono text-[10px] text-neutral-500">
-                                        BANK BJB • TELLER / BJB DIGI / ATM / TRANSFER ANTARBANK
+                            TUJUAN BJB / BNI - TRANSFER / TELLER
                                     </div>
                                 </div>
                             </CardContent>

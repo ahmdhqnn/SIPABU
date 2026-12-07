@@ -17,6 +17,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 use Maatwebsite\Excel\Facades\Excel;
@@ -32,7 +33,10 @@ class VerificationController extends Controller
     public function index(Request $request): Response
     {
         $filters = $this->extractFilters($request);
-        $reports = $this->filteredQuery($filters)->get();
+        $query = $this->filteredQuery($filters);
+        $totalAmount = (int) (clone $query)->reorder()->sum('total_amount');
+        $page = $query->paginate(25)->withQueryString();
+        $reports = $page->getCollection();
 
         $selectedId = (int) $request->query('selected', 0);
         $selectedReport = $selectedId
@@ -40,15 +44,21 @@ class VerificationController extends Controller
                 'academicPeriod', 'faculty', 'studyProgram', 'paymentChannel',
                 'verifier:id,name', 'locker:id,name', 'items.paymentType', 'logs',
             ])->find($selectedId)
-            : $reports->first();
+            : null;
 
-        if ($selectedReport && in_array($selectedReport->status, ['PENDING', 'REVISED'], true)) {
+        if ($selectedReport && ! $request->boolean('unlocked') && in_array($selectedReport->status, ['PENDING', 'REVISED'], true)) {
             $this->acquireLockIfFree($selectedReport, $request->user()->id);
             $selectedReport->refresh()->loadMissing(['locker:id,name']);
         }
 
         return Inertia::render('Staff/Queue', [
             'filters' => $filters,
+            'totalFilteredAmount' => $totalAmount,
+            'pagination' => [
+                'current_page' => $page->currentPage(), 'last_page' => $page->lastPage(),
+                'total' => $page->total(), 'from' => $page->firstItem(), 'to' => $page->lastItem(),
+                'prev_url' => $page->previousPageUrl(), 'next_url' => $page->nextPageUrl(),
+            ],
             'reports' => $reports->map(fn (PaymentReport $r) => $this->serializeQueueRow($r, $request->user()->id))->values()->all(),
             'selectedReport' => $selectedReport ? $this->serializeInspectorReport($selectedReport, $request->user()->id) : null,
             'faculties' => Faculty::orderBy('id')->get(['id', 'code', 'name']),
@@ -74,38 +84,51 @@ class VerificationController extends Controller
     {
         DB::transaction(function () use ($report, $request) {
             $locked = PaymentReport::whereKey($report->id)->lockForUpdate()->firstOrFail();
+            abort_unless(in_array($locked->status, ['PENDING', 'REVISED'], true), 409, 'Laporan sudah diproses.');
+            abort_if($locked->isLockActive() && $locked->locked_by !== $request->user()->id, 409, 'Laporan sedang diperiksa petugas lain. Tunggu hingga kunci dilepas atau kedaluwarsa.');
+            PaymentReport::where('locked_by', $request->user()->id)->whereKeyNot($locked->id)
+                ->update(['locked_by' => null, 'locked_at' => null]);
             $locked->update([
                 'locked_by' => $request->user()->id,
                 'locked_at' => now(),
             ]);
         });
 
-        return back()->with('success', "Ticket Lock {$report->report_code} aktif atas nama Anda selama 10 menit.");
+        return back()->with('success', "Laporan {$report->report_code} sedang Anda periksa. Waktu pemeriksaan tersedia selama 10 menit.");
     }
 
     public function releaseLock(Request $request, PaymentReport $report): RedirectResponse
     {
         DB::transaction(function () use ($report, $request) {
             $locked = PaymentReport::whereKey($report->id)->lockForUpdate()->firstOrFail();
-            if ($locked->locked_by === $request->user()->id || $request->user()->isAdmin()) {
+            abort_if($locked->isLockActive() && $locked->locked_by !== $request->user()->id, 409, 'Hanya petugas yang memeriksa dapat melepas kunci aktif.');
+            if ($locked->locked_by === $request->user()->id || ! $locked->isLockActive()) {
                 $locked->update(['locked_by' => null, 'locked_at' => null]);
             }
         });
 
-        return back()->with('success', "Ticket Lock {$report->report_code} berhasil dilepas.");
+        return redirect()->route('verifikasi.index', ['selected' => $report->id, 'unlocked' => 1])
+            ->with('success', "Kunci pemeriksaan {$report->report_code} berhasil dilepas.");
     }
 
     public function approve(Request $request, PaymentReport $report): RedirectResponse
     {
+        $request->validate([
+            'bank_checked' => ['required', 'accepted'],
+            'revision_count' => ['required', 'integer', 'min:0'],
+        ], ['bank_checked.accepted' => 'Cocokkan bukti dengan mutasi bank sebelum menyetujui.']);
         $user = $request->user();
 
         $error = DB::transaction(function () use ($report, $user, $request) {
             $r = PaymentReport::whereKey($report->id)->lockForUpdate()->firstOrFail();
+            if ($r->revision_count !== $request->integer('revision_count')) {
+                return 'Laporan telah diperbaiki. Muat ulang dan periksa bukti terbaru.';
+            }
             if (! in_array($r->status, ['PENDING', 'REVISED'], true)) {
                 return 'Laporan ini sudah diproses sebelumnya.';
             }
             if ($r->isLockActive() && $r->locked_by !== $user->id) {
-                return 'Tiket sedang dikunci oleh petugas lain. Ambil alih lock terlebih dahulu.';
+                return 'Laporan sedang diperiksa petugas lain. Tunggu hingga kunci dilepas atau kedaluwarsa.';
             }
 
             $prev = $r->status;
@@ -126,7 +149,7 @@ class VerificationController extends Controller
                 'action' => 'VERIFIED',
                 'previous_status' => $prev,
                 'new_status' => 'VERIFIED',
-                'notes' => 'Disetujui setelah verifikasi slip & pencocokan mutasi Bank BJB.',
+                'notes' => 'Disetujui setelah verifikasi slip & pencocokan mutasi rekening penerima.',
                 'ip_address' => $request->ip(),
             ]);
 
@@ -144,6 +167,7 @@ class VerificationController extends Controller
     {
         $validated = $request->validate([
             'rejection_reason' => ['required', 'string', 'min:5', 'max:1000'],
+            'revision_count' => ['required', 'integer', 'min:0'],
         ], [
             'rejection_reason.required' => 'Alasan penolakan wajib diisi agar mahasiswa dapat memperbaiki slip.',
         ]);
@@ -152,6 +176,9 @@ class VerificationController extends Controller
 
         $error = DB::transaction(function () use ($report, $validated, $user, $request) {
             $r = PaymentReport::whereKey($report->id)->lockForUpdate()->firstOrFail();
+            if ($r->revision_count !== (int) $validated['revision_count']) {
+                return 'Laporan telah diperbaiki. Muat ulang dan periksa bukti terbaru.';
+            }
             if (! in_array($r->status, ['PENDING', 'REVISED'], true)) {
                 return 'Laporan ini sudah diproses sebelumnya.';
             }
@@ -241,16 +268,27 @@ class VerificationController extends Controller
     /**
      * Protected Private Slip Media Stream (PRD Section 7.5 & 8.1)
      */
-    public function streamSlip(PaymentReport $report): BinaryFileResponse
+    public function streamSlip(Request $request, PaymentReport $report): BinaryFileResponse
     {
-        if (! $this->storageService->exists($report->slip_file_path)) {
+        $path = $report->slip_file_path;
+        $mime = $report->slip_file_mime;
+        if ($request->filled('version')) {
+            $request->validate(['version' => ['integer', 'min:1']]);
+            $log = $report->logs()->findOrFail($request->integer('version'));
+            $before = $log->metadata['before'] ?? null;
+            abort_unless($before && isset($before['slip_file_path'], $before['slip_file_mime']), 404);
+            $path = $before['slip_file_path'];
+            $mime = $before['slip_file_mime'];
+        }
+        if (! $this->storageService->exists($path)) {
             abort(404, 'Berkas slip tidak ditemukan di Private Storage.');
         }
 
-        return response()->file($this->storageService->absolutePath($report->slip_file_path), [
-            'Content-Type' => $report->slip_file_mime ?: 'application/octet-stream',
+        return response()->file($this->storageService->absolutePath($path), [
+            'Content-Type' => $mime ?: 'application/octet-stream',
             'Cache-Control' => 'private, no-store, max-age=0',
             'X-Content-Type-Options' => 'nosniff',
+            'Content-Security-Policy' => "sandbox; default-src 'none'",
         ]);
     }
 
@@ -260,7 +298,9 @@ class VerificationController extends Controller
     public function exportExcel(Request $request): BinaryFileResponse
     {
         $filters = $this->extractFilters($request, 'ALL');
-        $reports = $this->filteredQuery($filters)->get();
+        $query = $this->filteredQuery($filters);
+        abort_if((clone $query)->count() > 2000, 422, 'Ekspor dibatasi 2.000 slip per berkas. Persempit rentang tanggal atau filter terlebih dahulu.');
+        $reports = $query->get();
         $period = AcademicPeriod::current();
         $filename = sprintf('SIPABU_UNSAP_Rekap_%s_%s.xlsx', $period?->code ?? '20261', now()->format('Y-m-d'));
 
@@ -270,7 +310,9 @@ class VerificationController extends Controller
     public function exportPreview(Request $request): JsonResponse
     {
         $filters = $this->extractFilters($request, 'ALL');
-        $reports = $this->filteredQuery($filters)->get();
+        $query = $this->filteredQuery($filters);
+        $count = (clone $query)->count();
+        $reports = $query->limit(50)->get();
         $export = new SipabuMultiSheetExport($reports);
 
         $sheets = collect($export->sheets())->map(function ($sheet) {
@@ -285,7 +327,8 @@ class VerificationController extends Controller
         })->values()->all();
 
         return response()->json([
-            'count' => $reports->count(),
+            'count' => $count,
+            'preview_count' => $reports->count(),
             'sheets' => $sheets,
         ]);
     }
@@ -294,7 +337,9 @@ class VerificationController extends Controller
     {
         DB::transaction(function () use ($report, $userId) {
             $r = PaymentReport::whereKey($report->id)->lockForUpdate()->first();
-            if ($r && ! $r->isLockActive()) {
+            if ($r && in_array($r->status, ['PENDING', 'REVISED'], true) && ! $r->isLockActive()) {
+                PaymentReport::where('locked_by', $userId)->whereKeyNot($r->id)
+                    ->update(['locked_by' => null, 'locked_at' => null]);
                 $r->update([
                     'locked_by' => $userId,
                     'locked_at' => now(),
@@ -305,6 +350,17 @@ class VerificationController extends Controller
 
     private function extractFilters(Request $request, string $defaultStatus = 'ACTIVE'): array
     {
+        $request->validate([
+            'search' => ['nullable', 'string', 'max:100'],
+            'status' => ['nullable', Rule::in(['ACTIVE', 'ALL', 'PENDING', 'REVISED', 'VERIFIED', 'REJECTED'])],
+            'faculty_id' => ['nullable', 'integer', 'exists:faculties,id'],
+            'study_program_id' => ['nullable', 'integer', 'exists:study_programs,id'],
+            'payment_type_id' => ['nullable', 'integer', 'exists:payment_types,id'],
+            'payment_channel_id' => ['nullable', 'integer', 'exists:payment_channels,id'],
+            'date_from' => ['nullable', 'date_format:Y-m-d'],
+            'date_to' => ['nullable', 'date_format:Y-m-d', ...($request->filled('date_from') ? ['after_or_equal:date_from'] : [])],
+        ]);
+
         return [
             'search' => trim((string) $request->query('search', '')),
             'status' => (string) $request->query('status', $defaultStatus),
@@ -342,7 +398,7 @@ class VerificationController extends Controller
                 });
             })
             ->orderByRaw("CASE status WHEN 'REVISED' THEN 0 WHEN 'PENDING' THEN 1 WHEN 'REJECTED' THEN 2 ELSE 3 END")
-            ->orderByDesc('id');
+            ->orderBy('id');
     }
 
     private function serializeQueueRow(PaymentReport $r, int $currentUserId): array
@@ -410,6 +466,7 @@ class VerificationController extends Controller
                 'new_status' => $lg->new_status,
                 'notes' => $lg->notes,
                 'ip_address' => $lg->ip_address,
+                'previous_version' => $lg->previousVersion(),
                 'created_at' => $lg->created_at?->format('Y-m-d H:i:s'),
             ])->values()->all(),
             'lock' => [

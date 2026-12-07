@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\EnsureUserRole;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -16,6 +17,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->append(SecurityHeaders::class);
         $middleware->web(append: [
             HandleInertiaRequests::class,
         ]);
@@ -33,10 +35,10 @@ return Application::configure(basePath: dirname(__DIR__))
             }
 
             if (
-                in_array($status, [401, 403, 404, 419, 429, 503], true)
+                in_array($status, [401, 403, 404, 409, 419, 422, 429, 503], true)
                 || ($status === 500 && ! config('app.debug'))
             ) {
-                $safeMessage = in_array($status, [403, 429, 503], true) && $exception->getMessage() !== ''
+                $safeMessage = in_array($status, [403, 409, 422, 429], true) && $exception->getMessage() !== ''
                     ? $exception->getMessage()
                     : null;
 

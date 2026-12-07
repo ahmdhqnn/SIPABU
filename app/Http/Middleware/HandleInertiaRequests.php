@@ -43,6 +43,7 @@ class HandleInertiaRequests extends Middleware
                 ? PaymentReport::whereIn('status', ['PENDING', 'REVISED'])->count()
                 : 0,
             'turnstileSiteKey' => config('services.turnstile.site_key'),
+            'turnstileLocalBypass' => app()->environment('local', 'testing') && ! config('services.turnstile.secret_key'),
             'flash' => [
                 'success' => fn () => $request->session()->get('success'),
                 'error' => fn () => $request->session()->get('error'),

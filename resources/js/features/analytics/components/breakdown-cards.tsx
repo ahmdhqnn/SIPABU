@@ -24,10 +24,10 @@ export function FacultyBreakdownCard({ items }: { items: FacultyStatItem[] }) {
                     SEBARAN FAKULTAS
                 </div>
                 <h3 className="text-base font-semibold tracking-tight text-foreground">
-                    Nominal per Fakultas
+                    Nominal Terverifikasi per Fakultas
                 </h3>
                 <p className="text-xs text-muted-foreground">
-                    Akumulasi pembayaran pada 6 Fakultas resmi UNSAP
+                    Akumulasi bukti pembayaran yang sudah disetujui petugas
                 </p>
             </div>
             <div className="space-y-3.5 pt-1">
@@ -70,7 +70,7 @@ export function TopPaymentTypesCard({ items }: { items: PaymentTypeStatItem[] })
                     Top Pos Biaya Pembayaran
                 </h3>
                 <p className="text-xs text-muted-foreground">
-                    Pos jenis pembayaran dengan kontribusi nominal tertinggi dari 24 pos biaya UNSAP
+                    Jenis pembayaran dengan nominal terverifikasi tertinggi
                 </p>
             </div>
             <div className="grid grid-cols-1 gap-x-8 gap-y-4 pt-1 md:grid-cols-2">
