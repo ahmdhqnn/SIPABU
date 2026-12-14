@@ -33,6 +33,10 @@ interface TrackStatusPageProps {
     channels?: PaymentChannel[];
 }
 
+const requireMessage = (message: string) => (e: React.InvalidEvent<HTMLInputElement>) =>
+    e.currentTarget.setCustomValidity(message);
+const clearMessage = (e: React.FormEvent<HTMLInputElement>) => e.currentTarget.setCustomValidity('');
+
 export default function TrackStatus({
     query,
     report,
@@ -74,6 +78,8 @@ export default function TrackStatus({
                                 placeholder="Contoh: SPB-20261-849190"
                                 className="font-mono"
                                 required
+                                onInvalid={requireMessage('Isi Kode Lapor.')}
+                                onInput={clearMessage}
                             />
                         </FormField>
                         <FormField
@@ -88,6 +94,8 @@ export default function TrackStatus({
                                 placeholder="Contoh: 240660121045"
                                 className="font-mono"
                                 required
+                                onInvalid={requireMessage('Isi NIM atau Nomor Pendaftaran PMB.')}
+                                onInput={clearMessage}
                             />
                         </FormField>
                         <Button type="submit" size="default" className="w-full sm:w-auto">

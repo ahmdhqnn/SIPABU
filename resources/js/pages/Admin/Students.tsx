@@ -22,7 +22,7 @@ interface Student {
 }
 interface Props {
     students: { data: Student[]; total: number; from: number | null; to: number | null; prev_page_url: string | null; next_page_url: string | null };
-    studyPrograms: StudyProgram[];
+    studyPrograms: (StudyProgram & { faculty?: { is_active: boolean } })[];
     search: string;
 }
 export default function Students({ students, studyPrograms, search }: Props) {
@@ -62,7 +62,7 @@ export default function Students({ students, studyPrograms, search }: Props) {
                     <FormField label="NIM" required error={form.errors.identifier}><Input value={form.data.identifier} onChange={e => form.setData('identifier', e.target.value)} required maxLength={40} /></FormField>
                     <FormField label="Nama lengkap" required error={form.errors.name}><Input value={form.data.name} onChange={e => form.setData('name', e.target.value)} required maxLength={150} /></FormField>
                     <FormField label="Nomor kontak" error={form.errors.contact}><Input type="tel" value={form.data.contact} onChange={e => form.setData('contact', e.target.value)} maxLength={30} /></FormField>
-                    <FormField label="Program studi" required error={form.errors.study_program_id}><Select required disabled={form.processing} value={form.data.study_program_id} onValueChange={value => form.setData('study_program_id', value)}><SelectTrigger><SelectValue placeholder="Pilih program studi" /></SelectTrigger><SelectContent>{studyPrograms.map(program => <SelectItem key={program.id} value={String(program.id)}>{program.degree} · {program.name}</SelectItem>)}</SelectContent></Select></FormField>
+                    <FormField label="Program studi" required error={form.errors.study_program_id}><Select required disabled={form.processing} value={form.data.study_program_id} onValueChange={value => form.setData('study_program_id', value)}><SelectTrigger><SelectValue placeholder="Pilih program studi" /></SelectTrigger><SelectContent>{studyPrograms.filter(program => (program.is_active && program.faculty?.is_active !== false) || String(program.id) === form.data.study_program_id).map(program => <SelectItem key={program.id} value={String(program.id)}>{program.degree} · {program.name}{program.is_active && program.faculty?.is_active !== false ? '' : ' (nonaktif)'}</SelectItem>)}</SelectContent></Select></FormField>
                     <FormField label="Mahasiswa aktif"><Switch checked={form.data.is_active} disabled={form.processing} onCheckedChange={value => form.setData('is_active', value)} /></FormField>
                 </fieldset>
                 <DialogFooter><Button type="button" variant="outline" disabled={form.processing} onClick={() => setOpen(false)}>Batal</Button><Button type="submit" disabled={form.processing}>{form.processing ? 'Menyimpan…' : 'Simpan Data'}</Button></DialogFooter>

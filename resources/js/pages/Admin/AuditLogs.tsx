@@ -102,7 +102,7 @@ export default function AuditLogs({ logs, filters }: AuditLogsPageProps) {
                         <SelectContent>
                             <SelectItem value="ALL_ACT">Semua Aksi</SelectItem>
                             {AUDIT_ACTIONS.map((act) => (
-                                <SelectItem key={AUDIT_ACTION_LABELS[act] ?? act} value={AUDIT_ACTION_LABELS[act] ?? act}>
+                                <SelectItem key={act} value={act}>
                                     {AUDIT_ACTION_LABELS[act] ?? act}
                                 </SelectItem>
                             ))}

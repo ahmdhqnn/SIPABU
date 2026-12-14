@@ -21,8 +21,9 @@ function dismissBootLoader() {
         bar.style.width = '100%';
     }
     window.requestAnimationFrame(() => {
+        loader.style.pointerEvents = 'none';
         loader.style.opacity = '0';
-        window.setTimeout(() => loader.remove(), 220);
+        window.setTimeout(() => loader.remove(), 120);
     });
 }
 

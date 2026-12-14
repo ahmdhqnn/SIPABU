@@ -123,12 +123,10 @@ export function ReportStepItems({
                                 >
                                     <Input
                                         id={`item-amount-${idx}`}
-                                        type="number"
-                                        min={1000}
-                                        step={1}
+                                        inputMode="numeric"
                                         value={item.amount}
                                         onChange={(e) =>
-                                            onUpdateItem(idx, { amount: e.target.value })
+                                            onUpdateItem(idx, { amount: e.target.value.replace(/[^0-9]/g, '') })
                                         }
                                         placeholder="Contoh: 2750000"
                                         className="font-mono"

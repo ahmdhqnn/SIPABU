@@ -30,5 +30,5 @@ export function FlashToaster() {
         };
     }, []);
 
-    return <Toaster position="top-right" closeButton theme={resolvedTheme} />;
+    return <Toaster position="top-right" offset={{ top: 68, right: 16 }} mobileOffset={{ top: 68, left: 16, right: 16 }} closeButton theme={resolvedTheme} />;
 }

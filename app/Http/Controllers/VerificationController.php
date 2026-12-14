@@ -107,7 +107,14 @@ class VerificationController extends Controller
             }
         });
 
-        return redirect()->route('verifikasi.index', ['selected' => $report->id, 'unlocked' => 1])
+        // Keep the queue filters the officer was using.
+        $previous = url()->previous();
+        $query = [];
+        if (parse_url($previous, PHP_URL_PATH) === '/verifikasi') {
+            parse_str((string) parse_url($previous, PHP_URL_QUERY), $query);
+        }
+
+        return redirect()->route('verifikasi.index', [...$query, 'selected' => $report->id, 'unlocked' => 1])
             ->with('success', "Kunci pemeriksaan {$report->report_code} berhasil dilepas.");
     }
 

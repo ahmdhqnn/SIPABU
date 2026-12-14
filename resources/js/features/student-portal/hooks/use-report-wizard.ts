@@ -299,7 +299,7 @@ export function useReportWizard({
     const handleFileSelect = async (file: File | undefined) => {
         if (!file) return;
         setClientError('');
-        if (fileMeta?.previewUrl) URL.revokeObjectURL(fileMeta.previewUrl);
+        if (fileMeta?.previewUrl?.startsWith('blob:')) URL.revokeObjectURL(fileMeta.previewUrl);
         setFileMeta(null);
         form.setData('slip_file', null);
         setCompressing(true);

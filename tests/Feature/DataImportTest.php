@@ -59,6 +59,21 @@ class DataImportTest extends TestCase
         $this->get('/admin/imports/unknown/template')->assertNotFound();
     }
 
+    public function test_file_downloads_do_not_become_the_back_redirect_target(): void
+    {
+        $this->admin();
+        $this->get('/verifikasi')->assertOk();
+        $this->withHeaders([
+            'X-Requested-With' => 'XMLHttpRequest',
+            'X-Inertia' => 'true',
+            'X-Inertia-Version' => (new \App\Http\Middleware\HandleInertiaRequests)->version(request()) ?? '',
+        ])->get('/admin/master-data')->assertOk();
+        $this->get('/admin/imports/faculties/template')->assertOk();
+        $this->get('/admin/qr-poster/svg')->assertOk();
+
+        $this->post('/admin/periods', [])->assertRedirect('/admin/master-data');
+    }
+
     public function test_student_import_preserves_leading_zero_and_is_atomic(): void
     {
         $this->admin();

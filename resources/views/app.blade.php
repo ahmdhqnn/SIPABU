@@ -33,7 +33,7 @@
             gap: 16px;
             background-color: #fdfdfc;
             color: #1c1b18;
-            transition: opacity 220ms ease;
+            transition: opacity 140ms ease;
         }
         html.dark #sipabu-boot-loader {
             background-color: #191816;

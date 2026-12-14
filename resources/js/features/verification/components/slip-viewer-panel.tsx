@@ -124,6 +124,8 @@ export function SlipViewerPanel({ report }: SlipViewerPanelProps) {
                         <img
                             src={report.slip_url}
                             alt={`Bukti Slip ${report.report_code}`}
+                            loading="eager"
+                            decoding="sync"
                             draggable={false}
                             className="pointer-events-none max-h-[88%] max-w-[88%] rounded-md border border-border transition-transform duration-75"
                             style={{

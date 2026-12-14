@@ -108,7 +108,7 @@ export function FacultiesTab({ faculties }: FacultiesTabProps) {
                     </div>
                 </CardHeader>
 
-                <CardContent className="grid grid-cols-1 gap-4 pt-6 md:grid-cols-2">
+                <CardContent className="grid grid-cols-1 items-start gap-4 pt-6 md:grid-cols-2">
                     {faculties.map((fac) => (
                         <div
                             key={fac.id}

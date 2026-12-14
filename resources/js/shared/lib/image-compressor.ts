@@ -10,6 +10,15 @@ export interface CompressedSlipResult {
 
 const MAX_PDF_BYTES = 2 * 1024 * 1024; // 2 MB per PRD F-MHS-03
 
+function blobToDataUrl(blob: Blob): Promise<string> {
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result));
+        reader.onerror = () => reject(reader.error ?? new Error('Gagal membuat pratinjau gambar.'));
+        reader.readAsDataURL(blob);
+    });
+}
+
 export async function processSlipFile(file: File): Promise<CompressedSlipResult> {
     const originalKb = Math.max(1, Math.round(file.size / 1024));
 
@@ -44,7 +53,7 @@ export async function processSlipFile(file: File): Promise<CompressedSlipResult>
 
         return {
             file: finalFile,
-            previewUrl: URL.createObjectURL(finalFile),
+            previewUrl: await blobToDataUrl(finalFile),
             originalKb,
             compressedKb: Math.max(1, Math.round(finalFile.size / 1024)),
             isPdf: false,
@@ -53,7 +62,7 @@ export async function processSlipFile(file: File): Promise<CompressedSlipResult>
         if (file.size > MAX_PDF_BYTES) throw new Error('Gambar gagal dikompres. Gunakan JPG/PNG maksimal 2 MB atau foto ulang.');
         return {
             file,
-            previewUrl: URL.createObjectURL(file),
+            previewUrl: await blobToDataUrl(file),
             originalKb,
             compressedKb: originalKb,
             isPdf: false,

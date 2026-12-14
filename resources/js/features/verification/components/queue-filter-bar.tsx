@@ -236,20 +236,21 @@ export function QueueFilterBar({
                             title="Dari Tanggal Bayar"
                         />
 
-                        <div className="flex items-center gap-2">
+                        <div className="flex min-w-0 items-center gap-2">
                             <DatePicker
 
                                 value={filters.date_to}
                                 onChange={(value) =>
                                     onUpdateFilters({ date_to: value }, true)
                                 }
-                                className="h-8 bg-background text-xs"
+                                className="h-8 flex-1 bg-background text-xs"
                                 title="Sampai Tanggal Bayar"
                             />
                             <Button
                                 type="button"
                                 variant="ghost"
                                 size="icon-sm"
+                                className="shrink-0"
                                 onClick={onResetFilters}
                                 title="Reset Filter"
                             >

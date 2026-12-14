@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { FileSearch } from 'lucide-react';
 import { StaffLayout } from '@/layouts/staff-layout';
@@ -49,6 +49,12 @@ export default function Queue({
 
     const [viewMode, setViewMode] = useState<'split' | 'table'>(selectedReport ? 'split' : 'table');
     const [localFilters, setLocalFilters] = useState<QueueFilterState>({ ...filters });
+    const filtersSignature = JSON.stringify(filters);
+
+    useEffect(() => {
+        setLocalFilters({ ...filters });
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [filtersSignature]);
 
     const exportQuery = useMemo(() => {
         const params = new URLSearchParams();
@@ -99,7 +105,7 @@ export default function Queue({
     const handleResetFilters = () => {
         const defaults: QueueFilterState = {
             search: '',
-            status: 'ACTIVE',
+            status: localFilters.status,
             faculty_id: '',
             study_program_id: '',
             payment_type_id: '',
