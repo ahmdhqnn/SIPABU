@@ -178,6 +178,10 @@ class MasterDataController extends Controller
 
     public function toggleChannel(PaymentChannel $paymentChannel): RedirectResponse
     {
+        if (! $paymentChannel->is_active && (blank($paymentChannel->account_number) || blank($paymentChannel->account_holder))) {
+            return back()->with('error', 'Lengkapi nomor dan nama pemilik rekening sebelum mengaktifkan kanal.');
+        }
+
         $paymentChannel->update(['is_active' => ! $paymentChannel->is_active]);
 
         return back()->with('success', "Status kanal {$paymentChannel->channel_name} diperbarui.");
@@ -215,6 +219,9 @@ class MasterDataController extends Controller
 
     public function updateChannel(Request $request, PaymentChannel $paymentChannel): RedirectResponse
     {
+        if (is_string($request->input('account_number'))) {
+            $request->merge(['account_number' => preg_replace('/[ .-]/', '', $request->input('account_number'))]);
+        }
         $paymentChannel->update($request->validate([
             'channel_name' => ['required', 'string', 'max:100'],
             'subtitle' => ['nullable', 'string', 'max:255'],

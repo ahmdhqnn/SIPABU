@@ -60,7 +60,7 @@ export function ReportStepProof({
     const selectedChannel = channels.find(channel => String(channel.id) === data.payment_channel_id);
     return (
         <fieldset disabled={processing} className="min-w-0 space-y-5">
-            <p className="text-xs leading-relaxed text-muted-foreground">Pilih metode dan bank tujuan sesuai bukti. Transfer dapat berasal dari bank mana pun ke rekening UNSAP di BJB atau BNI; setoran teller dilakukan melalui BJB atau BNI. Cocokkan rekening penerima dengan informasi resmi kampus.</p>
+            <p className="text-xs leading-relaxed text-muted-foreground">Pilih metode dan bank tujuan sesuai bukti. Transfer dapat berasal dari bank mana pun ke rekening UNSAP yang tersedia. Cocokkan rekening penerima dengan informasi resmi kampus.</p>
             <FormField
                 label="Metode Pembayaran dan Bank Tujuan"
                 htmlFor="payment-channel-id"

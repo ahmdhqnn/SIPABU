@@ -63,9 +63,27 @@ class ManagementTest extends TestCase
         $data = ['channel_name' => $channel->channel_name, 'account_number' => '00123456789', 'account_holder' => 'Universitas Pengujian'];
         $this->patch('/admin/channels/'.$channel->id, $data)->assertSessionHasNoErrors();
         $this->assertSame('00123456789', $channel->fresh()->account_number);
+        $this->patch('/admin/channels/'.$channel->id, [...$data, 'account_number' => '011.001.001.1941'])->assertSessionHasNoErrors();
+        $this->assertSame('0110010011941', $channel->fresh()->account_number);
+        $this->patch('/admin/channels/'.$channel->id, $data)->assertSessionHasNoErrors();
         $this->patch('/admin/channels/'.$channel->id, [...$data, 'account_holder' => ''])->assertSessionHasErrors('account_holder');
         $this->patch('/admin/channels/'.$channel->id, [...$data, 'account_number' => 'invalid'])->assertSessionHasErrors('account_number');
         $this->get('/lapor')->assertInertia(fn (Assert $page) => $page->component('Student/ReportForm')->where('channels', fn ($channels) => collect($channels)->firstWhere('id', $channel->id)['account_number'] === '00123456789'));
+    }
+
+    public function test_incomplete_payment_channel_cannot_be_activated(): void
+    {
+        $this->actingAs($this->user('admin'));
+        $channel = PaymentChannel::firstOrFail();
+        $this->post('/admin/channels/'.$channel->id.'/toggle')->assertSessionHas('success');
+        $this->assertFalse($channel->fresh()->is_active);
+
+        $this->post('/admin/channels/'.$channel->id.'/toggle')->assertSessionHas('error');
+        $this->assertFalse($channel->fresh()->is_active);
+
+        $channel->update(['account_number' => '00123456789', 'account_holder' => 'Universitas Pengujian']);
+        $this->post('/admin/channels/'.$channel->id.'/toggle')->assertSessionHas('success');
+        $this->assertTrue($channel->fresh()->is_active);
     }
 
     public function test_period_stays_closed_until_required_operational_data_is_configured(): void
@@ -84,6 +102,7 @@ class ManagementTest extends TestCase
 
         $this->post('/admin/periods/'.$period->id.'/toggle-submission')->assertSessionHas('error');
         $channel = PaymentChannel::firstOrFail();
+        PaymentChannel::whereKeyNot($channel->id)->update(['is_active' => false]);
         $this->get('/lapor')->assertInertia(fn (Assert $page) => $page->component('Student/ReportForm')->has('channels', 0));
         $this->patch('/admin/channels/'.$channel->id, [
             'channel_name' => $channel->channel_name,

@@ -10,7 +10,7 @@ Pedoman ini menjaga istilah pada portal mahasiswa, panel petugas, poster, bukti 
 | Bukti verifikasi | Dokumen yang dapat dibuka setelah petugas menyetujui laporan. Status tagihan dan akses akademik tetap mengikuti pencatatan kampus di luar SIGAP. |
 | Kode Lapor | Kode yang diberikan setelah laporan terkirim untuk memeriksa status. Berbeda dari nomor referensi transaksi pada bukti bank. |
 | Kode QR | Tautan menuju formulir atau halaman Cek Status, sesuai tempatnya. Kode QR bukan jaminan keaslian kriptografis. |
-| Rekening penerima | Rekening UNSAP pada BJB atau BNI yang ditetapkan kampus. Bank asal transfer dapat berbeda. |
+| Rekening penerima | Rekening UNSAP pada bank tujuan yang telah diaktifkan kampus. Bank asal transfer dapat berbeda. |
 | Perlu Perbaikan | Status laporan yang memerlukan tindakan pelapor. Gunakan label ini dalam pesan, bukan kode internal `REJECTED`. |
 | Terverifikasi | Laporan telah disetujui petugas setelah pemeriksaan manual. Hindari klaim bahwa SIGAP menerima dana atau membaca mutasi bank otomatis. |
 | Administrator dan Staf Verifikator | Nama peran pada panel. Nama jabatan organisasi hanya dipakai bila ditetapkan kampus. |

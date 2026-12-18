@@ -114,6 +114,9 @@ class DataImportTest extends TestCase
         $this->post('/admin/imports/channels', ['file' => $this->file('channels', [$row])])->assertSessionHasNoErrors();
         $this->assertDatabaseCount('payment_channels', $count);
         $this->assertDatabaseHas('payment_channels', ['bank_name' => 'Bank BJB', 'channel_type' => 'teller', 'account_number' => '001234567890']);
+        $formatted = array_replace($row, [0 => 'Bank BRI', 3 => '0094-01-000424-30-0', 6 => '0']);
+        $this->post('/admin/imports/channels', ['file' => $this->file('channels', [$formatted])])->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('payment_channels', ['bank_name' => 'Bank BRI', 'channel_type' => 'teller', 'account_number' => '009401000424300', 'is_active' => false]);
         $changed = array_replace($row, [3 => '0099999999']);
         $invalid = array_replace($row, [1 => 'invalid']);
         $this->post('/admin/imports/channels', ['file' => $this->file('channels', [$changed, $invalid])])->assertSessionHasErrors('file');

@@ -23,8 +23,10 @@ interface HomePageProps {
     activePeriod: AcademicPeriod | null;
 }
 
-export default function Home({ stats, activePeriod }: HomePageProps) {
+export default function Home({ channels, stats, activePeriod }: HomePageProps) {
     const isOpen = Boolean(activePeriod?.is_open_for_submission);
+    const availableBanks = [...new Set(channels.map((channel) => channel.bank_name?.replace(/^Bank\s+/i, '')).filter(Boolean))];
+    const destinationLabel = availableBanks.length > 0 ? availableBanks.join(' / ') : 'Belum tersedia';
 
     return (
         <>
@@ -53,7 +55,7 @@ export default function Home({ stats, activePeriod }: HomePageProps) {
                                 </h1>
 
                                 <p className="max-w-xl text-sm text-muted-foreground leading-relaxed sm:text-[15px]">
-                                    Laporkan pembayaran ke rekening UNSAP di BJB atau BNI dengan mengunggah buktinya. Simpan Kode Lapor yang diberikan setelah pengiriman untuk memeriksa hasilnya.
+                                    Laporkan pembayaran ke rekening UNSAP yang tersedia dengan mengunggah buktinya. Simpan Kode Lapor yang diberikan setelah pengiriman untuk memeriksa hasilnya.
                                 </p>
 
                                 <div className="flex flex-col gap-3 pt-1 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
@@ -105,7 +107,7 @@ export default function Home({ stats, activePeriod }: HomePageProps) {
                                     <span aria-hidden="true">+</span><span>UNSAP / SUMEDANG</span><span aria-hidden="true">+</span>
                                 </div>
                                 <dl className="my-6 space-y-4 border-y border-foreground/10 py-5">
-                                    <div className="grid grid-cols-[1fr_auto] items-baseline gap-4"><dt className="text-xs text-muted-foreground">Tujuan pembayaran</dt><dd className="text-right text-sm font-medium">BJB / BNI</dd></div>
+                                    <div className="grid grid-cols-[1fr_auto] items-baseline gap-4"><dt className="text-xs text-muted-foreground">Tujuan pembayaran</dt><dd className="text-right text-sm font-medium">{destinationLabel}</dd></div>
                                     <div className="grid grid-cols-[1fr_auto] items-baseline gap-4"><dt className="text-xs text-muted-foreground">Status laporan</dt><dd className="text-right text-sm font-medium">Dapat dipantau</dd></div>
                                     <div className="grid grid-cols-[1fr_auto] items-baseline gap-4"><dt className="text-xs text-muted-foreground">Setelah disetujui</dt><dd className="text-right text-sm font-medium">Unduh bukti verifikasi</dd></div>
                                 </dl>
@@ -154,6 +156,7 @@ export default function Home({ stats, activePeriod }: HomePageProps) {
 
                         {/* INDEX_02 Preset & Service Catalog */}
                         <ChannelPresetGrid
+                            channels={channels}
                             isOpenForSubmission={isOpen}
                             onOpenGuide={openGuide}
                         />

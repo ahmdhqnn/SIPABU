@@ -51,7 +51,7 @@ class PublicPortalController extends Controller
         $request->validate(['preset' => ['nullable', 'string', 'max:40']]);
 
         return Inertia::render('Student/ReportForm', [
-            'preset' => $request->query('preset', 'ch_digi'),
+            'preset' => $request->query('preset', 'general'),
             ...$this->formOptions(),
         ]);
     }

@@ -61,7 +61,7 @@ export const AUDIT_ACTIONS: readonly string[] = [
 ] as const;
 
 export const PRESET_LABELS: Record<string, string> = {
-    ch_teller: 'Teller BJB / BNI',
+    ch_teller: 'Setoran Teller',
     ch_digi: 'Mobile / Internet Banking',
     ch_atm: 'Transfer melalui ATM',
     ch_transfer: 'Transfer Bank',

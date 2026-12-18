@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 #[Fillable(['account_number', 'account_holder', 'bank_name', 'channel_name', 'subtitle', 'channel_type', 'is_active'])]
 class PaymentChannel extends Model
 {
-    public const DESTINATION_BANKS = ['Bank BJB', 'Bank BNI'];
+    public const DESTINATION_BANKS = ['Bank BJB', 'Bank BNI', 'Bank BRI', 'Bank BSI'];
 
     public const METHODS = ['teller', 'digi', 'atm', 'transfer'];
 

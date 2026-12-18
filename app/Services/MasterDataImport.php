@@ -52,7 +52,7 @@ class MasterDataImport
             'Jenis pembayaran: kode, nama, boleh_nomor_pmb, wajib_keterangan, aktif wajib diisi.',
             'Semester: ganjil, genap, pendek, atau kosong (semua semester). Petunjuk boleh kosong.',
             'Jenis pembayaran: kode_fakultas boleh kosong (semua fakultas), atau beberapa kode dipisahkan koma.',
-            'Rekening: bank (Bank BJB / Bank BNI), metode (teller / digi / atm / transfer), nama_kanal, nomor_rekening, pemilik_rekening, aktif wajib diisi.',
+            'Rekening: bank (Bank BJB / Bank BNI / Bank BRI / Bank BSI), metode (teller / digi / atm / transfer), nama_kanal, nomor_rekening, pemilik_rekening, aktif wajib diisi.',
             'Rekening: keterangan boleh kosong. Kombinasi bank dan metode yang sama akan diperbarui. Periksa sebelum impor.',
             'Jangan gunakan rumus. Data harus berupa nilai teks biasa.',
         ]));
@@ -164,6 +164,9 @@ class MasterDataImport
 
     private function insert(string $type, array $v, int $row): void
     {
+        if ($type === 'channels' && isset($v['nomor_rekening'])) {
+            $v['nomor_rekening'] = preg_replace('/[ .-]/', '', $v['nomor_rekening']);
+        }
         $required = ['required', 'string'];
         $rules = ['aktif' => ['required', Rule::in(['0', '1'])]];
         if ($type !== 'channels') {
@@ -178,7 +181,7 @@ class MasterDataImport
             'faculties' => [],
             'study-programs' => ['kode_fakultas' => [...$required, 'exists:faculties,code'], 'jenjang' => ['required', Rule::in(['D3', 'S1', 'S2', 'Profesi'])]],
             'payment-types' => ['boleh_nomor_pmb' => ['required', Rule::in(['0', '1'])], 'wajib_keterangan' => ['required', Rule::in(['0', '1'])], 'semester' => ['nullable', Rule::in(['ganjil', 'genap', 'pendek'])], 'petunjuk' => ['nullable', 'string', 'max:255'], 'kode_fakultas' => ['nullable', 'string', 'max:500']],
-            'channels' => ['bank' => ['required', Rule::in(['Bank BJB', 'Bank BNI'])], 'metode' => ['required', Rule::in(['teller', 'digi', 'atm', 'transfer'])], 'nama_kanal' => [...$required, 'max:100'], 'nomor_rekening' => ['required', 'regex:/^[0-9]{5,40}$/'], 'pemilik_rekening' => [...$required, 'max:150'], 'keterangan' => ['nullable', 'string', 'max:255']],
+            'channels' => ['bank' => ['required', Rule::in(PaymentChannel::DESTINATION_BANKS)], 'metode' => ['required', Rule::in(PaymentChannel::METHODS)], 'nama_kanal' => [...$required, 'max:100'], 'nomor_rekening' => ['required', 'regex:/^[0-9]{5,40}$/'], 'pemilik_rekening' => [...$required, 'max:150'], 'keterangan' => ['nullable', 'string', 'max:255']],
         };
         if ($type === 'faculties') {
             $rules['kode'][] = 'unique:faculties,code';

@@ -20,6 +20,7 @@ import { Badge } from '@/shared/ui/badge';
 import { Card } from '@/shared/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/ui/tabs';
 import { cn } from '@/shared/lib/cn';
+import type { PaymentChannel } from '@/shared/types/domain';
 
 interface PresetCardItem {
     id: string;
@@ -55,20 +56,6 @@ const CHANNEL_ITEMS: PresetCardItem[] = [
         title: 'Transfer Bank',
         description: 'Transfer sesama bank atau antarbank ke BJB atau BNI. Pilih bank tujuan sesuai bukti.',
         icon: ArrowRightLeft,
-    },
-    {
-        id: 'ch_multi',
-        title: 'Pembayaran Gabungan',
-        description: 'Laporkan beberapa jenis pembayaran yang tercantum dalam satu bukti transaksi.',
-        badge: 'Gabungan',
-        icon: Layers,
-    },
-    {
-        id: 'ch_pmb',
-        title: 'Calon Mahasiswa Baru (PMB)',
-        description: 'Pelaporan khusus pendaftar baru menggunakan Nomor Pendaftaran PMB tanpa NIM.',
-        badge: 'Tanpa NIM',
-        icon: GraduationCap,
     },
 ];
 
@@ -151,14 +138,27 @@ const SERVICE_ITEMS: PresetCardItem[] = [
 ];
 
 interface ChannelPresetGridProps {
+    channels: PaymentChannel[];
     isOpenForSubmission?: boolean;
     onOpenGuide: () => void;
 }
 
 export function ChannelPresetGrid({
+    channels,
     isOpenForSubmission = true,
     onOpenGuide,
 }: ChannelPresetGridProps) {
+    const availableMethods = new Set(channels.map((channel) => channel.channel_type));
+    const methodItems = CHANNEL_ITEMS.filter((item) => availableMethods.has(item.id.slice(3))).map((item) => {
+        const method = item.id.slice(3);
+        const bankLabel = [...new Set(channels.filter((channel) => channel.channel_type === method)
+            .map((channel) => channel.bank_name?.replace(/^Bank\s+/i, '')).filter(Boolean))].join(' / ');
+        return {
+            ...item,
+            title: item.id === 'ch_teller' ? `Teller ${bankLabel}` : item.title,
+            description: item.description.replaceAll('BJB atau BNI', bankLabel).replaceAll('BJB / BNI', bankLabel),
+        };
+    });
     const handleCardAction = (item: PresetCardItem) => {
         if (item.actionType === 'guide') {
             onOpenGuide();
@@ -179,8 +179,9 @@ export function ChannelPresetGrid({
         return (
             <Card
                 className={cn(
-                    'grid grid-cols-1 gap-0 overflow-hidden rounded-md py-0 sm:grid-cols-2',
-                    columns === 3 && 'lg:grid-cols-3'
+                    'grid grid-cols-1 gap-0 overflow-hidden rounded-md py-0',
+                    total >= 2 && 'sm:grid-cols-2',
+                    columns === 3 && total >= 3 && 'lg:grid-cols-3'
                 )}
             >
                 {items.map((item, idx) => {
@@ -194,8 +195,8 @@ export function ChannelPresetGrid({
                         idx < total - 1 && 'border-b',
                         idx >= smLastRowStart && 'sm:border-b-0',
                         idx % 2 === 0 && 'sm:border-r',
-                        columns === 3 && (idx < lgLastRowStart ? 'lg:border-b' : 'lg:border-b-0'),
-                        columns === 3 && (idx % 3 !== 2 ? 'lg:border-r' : 'lg:border-r-0')
+                        columns === 3 && total >= 3 && (idx < lgLastRowStart ? 'lg:border-b' : 'lg:border-b-0'),
+                        columns === 3 && total >= 3 && (idx % 3 !== 2 ? 'lg:border-r' : 'lg:border-r-0')
                     );
 
                     return (
@@ -279,7 +280,7 @@ export function ChannelPresetGrid({
             </div>
 
             <TabsContent value="kanal" className="mt-0">
-                {renderGrid(CHANNEL_ITEMS, 3)}
+                {methodItems.length > 0 ? renderGrid(methodItems, 3) : <p className="rounded-md border p-6 text-sm text-muted-foreground">Belum ada metode pembayaran yang siap digunakan. Hubungi Bagian Keuangan untuk informasi rekening resmi.</p>}
             </TabsContent>
             <TabsContent value="paket" className="mt-0">
                 {renderGrid(PACKAGE_ITEMS, 3)}

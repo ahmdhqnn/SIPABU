@@ -3,8 +3,8 @@
     "file": "assets/vendor-compression-DILJcqf6.js",
     "name": "vendor-compression"
   },
-  "_vendor-icons-DNxE3ozl.js": {
-    "file": "assets/vendor-icons-DNxE3ozl.js",
+  "_vendor-icons-BAH7HMI7.js": {
+    "file": "assets/vendor-icons-BAH7HMI7.js",
     "name": "vendor-icons",
     "imports": [
       "_vendor-react-BntFvazc.js"
@@ -31,14 +31,14 @@
     ]
   },
   "resources/js/app.tsx": {
-    "file": "assets/app-CGyXjQhe.js",
+    "file": "assets/app-B_64swDm.js",
     "name": "app",
     "src": "resources/js/app.tsx",
     "isEntry": true,
     "imports": [
       "_vendor-radix-wingw6eZ.js",
       "_vendor-react-BntFvazc.js",
-      "_vendor-icons-DNxE3ozl.js",
+      "_vendor-icons-BAH7HMI7.js",
       "_vendor-compression-DILJcqf6.js"
     ],
     "css": [

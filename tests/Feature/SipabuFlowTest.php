@@ -13,6 +13,7 @@ use App\Services\FraudDetectorService;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use LogicException;
@@ -35,7 +36,7 @@ class SipabuFlowTest extends TestCase
         $this->assertSame(6, Faculty::count());
         $this->assertSame(19, StudyProgram::count());
         $this->assertSame(24, PaymentType::count());
-        $this->assertSame(8, PaymentChannel::count());
+        $this->assertSame(16, PaymentChannel::count());
 
         $fti = Faculty::where('code', 'FTI')->firstOrFail();
         $fikes = Faculty::where('code', 'FIKES')->firstOrFail();
@@ -57,6 +58,20 @@ class SipabuFlowTest extends TestCase
         $this->get('/cek-status')->assertOk();
         $this->get('/login')->assertOk();
         $this->get('/halaman-tidak-ditemukan')->assertNotFound();
+    }
+
+    public function test_private_storage_has_no_generic_download_or_upload_routes(): void
+    {
+        $this->assertFalse(Route::has('storage.local'));
+        $this->assertFalse(Route::has('storage.local.upload'));
+        $this->get('/storage/slips/example.pdf')->assertNotFound();
+    }
+
+    public function test_https_response_sets_transport_and_permission_headers(): void
+    {
+        $this->get('https://localhost/')
+            ->assertHeader('Strict-Transport-Security', 'max-age=31536000')
+            ->assertHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
     }
 
     public function test_student_multi_item_submission_and_full_verification_lifecycle(): void

@@ -29,9 +29,9 @@ Keuangan perlu menetapkan bank/kanal yang diterima, aturan fakultas selain SKS F
 
 ## Tambahan UAT bank tujuan
 
-- Transfer dari bank selain BJB/BNI ke BJB, lalu ke BNI; pilih tujuan sesuai bukti.
-- Teller BJB dan teller BNI, termasuk pembayaran gabungan beberapa jenis biaya.
+- Transfer dari bank asal berbeda ke setiap bank tujuan yang diaktifkan; pilih tujuan sesuai bukti.
+- Teller pada setiap bank tujuan yang diaktifkan, termasuk pembayaran gabungan beberapa jenis biaya.
 - Uji bank tujuan yang sama untuk PMB, UPP, SKS FTI dan jenis biaya lain sesuai fakultas/identitas.
 - Cocokkan rekening dan nama penerima resmi dengan mutasi yang diperiksa petugas; konfirmasi cara menangani biaya transfer dan salah tujuan.
 - Pastikan pilihan tujuan muncul konsisten di revisi, antrean, cetak dan Excel.
-- Konfirmasi nomor rekening/nama penerima kedua bank. Belum dipublikasikan karena belum diberikan.
+- Konfirmasi nomor rekening dan nama penerima BJB, BNI, dan BRI dari dokumen resmi sebelum aktivasi; tetapkan pemilik rekening dan kelayakan khusus BSI sebelum aktivasi.

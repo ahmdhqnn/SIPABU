@@ -71,8 +71,8 @@ class MasterDataSeeder extends Seeder
             );
         }
 
-        // Bank tujuan berlaku untuk seluruh jenis pembayaran.
-        foreach (['Bank BJB', 'Bank BNI'] as $bank) {
+        // Rekening diisi admin setelah diverifikasi; bank baru tetap nonaktif saat dipasang.
+        foreach (PaymentChannel::DESTINATION_BANKS as $bank) {
             foreach ([
                 'teller' => ['Teller '.$bank, 'Setoran melalui teller '.$bank],
                 'digi' => ['Mobile / Internet Banking ke '.$bank, 'Transfer dari bank mana pun; bukti transaksi berhasil'],
@@ -81,7 +81,7 @@ class MasterDataSeeder extends Seeder
             ] as $type => [$name, $subtitle]) {
                 PaymentChannel::firstOrCreate(
                     ['bank_name' => $bank, 'channel_type' => $type],
-                    ['channel_name' => $name, 'subtitle' => $subtitle, 'is_active' => true]
+                    ['channel_name' => $name, 'subtitle' => $subtitle, 'is_active' => in_array($bank, ['Bank BJB', 'Bank BNI'], true)]
                 );
             }
         }

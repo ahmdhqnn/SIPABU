@@ -108,6 +108,20 @@ class ReadinessFlowTest extends TestCase
         $this->assertDatabaseCount('payment_reports', 0);
     }
 
+    public function test_incomplete_active_channel_closes_public_reporting_until_resolved(): void
+    {
+        $channel = PaymentChannel::where('is_active', true)->firstOrFail();
+        $channel->update(['account_number' => null, 'account_holder' => null]);
+
+        $this->get('/')->assertInertia(fn (Assert $page) => $page->where('activePeriod.is_open_for_submission', false));
+        $otherChannel = PaymentChannel::reportable()->firstOrFail();
+        $this->post('/lapor', $this->payload(['payment_channel_id' => $otherChannel->id]))
+            ->assertSessionHas('error', 'Pelaporan baru sedang ditutup oleh Bagian Keuangan. Anda tetap dapat memeriksa laporan sebelumnya.');
+
+        $channel->update(['is_active' => false]);
+        $this->get('/')->assertInertia(fn (Assert $page) => $page->where('activePeriod.is_open_for_submission', true));
+    }
+
     public function test_report_retains_receiving_account_when_channel_configuration_changes(): void
     {
         $report = $this->submit();
@@ -134,7 +148,23 @@ class ReadinessFlowTest extends TestCase
         $this->assertSame($channel->id, $report->fresh()->payment_channel_id);
         $this->assertFalse($channel->fresh()->is_active);
         $this->assertSame('Mobile / Internet Banking ke Bank BJB', $channel->fresh()->channel_name);
-        $this->assertDatabaseCount('payment_channels', 8);
+        $this->assertDatabaseCount('payment_channels', 16);
+    }
+
+    public function test_new_bank_channels_are_inactive_until_accounts_are_configured(): void
+    {
+        $existing = PaymentChannel::where('bank_name', 'Bank BNI')->where('channel_type', 'teller')->firstOrFail();
+        $existing->update(['account_number' => '0001234567', 'account_holder' => 'Rekening Pengujian']);
+
+        PaymentChannel::whereIn('bank_name', ['Bank BRI', 'Bank BSI'])->delete();
+        $migration = require database_path('migrations/2026_12_18_000002_add_bri_bsi_payment_channels.php');
+        $migration->up();
+        $migration->up();
+
+        $this->assertDatabaseCount('payment_channels', 16);
+        $this->assertSame('0001234567', $existing->fresh()->account_number);
+        $this->assertSame(8, PaymentChannel::whereIn('bank_name', ['Bank BRI', 'Bank BSI'])->where('is_active', false)->count());
+        $this->assertSame(0, PaymentChannel::reportable()->whereIn('bank_name', ['Bank BRI', 'Bank BSI'])->count());
     }
 
     public function test_default_seed_has_no_users_or_transactions_and_preserves_admin_changes(): void

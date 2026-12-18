@@ -67,7 +67,7 @@ export function ChannelsTab({ channels }: ChannelsTabProps) {
                                 </TableCell>
                                 <TableCell className="text-right"><RecordEditDialog title="Ubah Rekening Pembayaran" url={`/admin/channels/${ch.id}`} values={{ channel_name: ch.channel_name, subtitle: ch.subtitle ?? '', account_number: ch.account_number ?? '', account_holder: ch.account_holder ?? '' }} fields={[
                                     { key: 'channel_name', label: 'Metode pembayaran', required: true, maxLength: 100 },
-                                    { key: 'account_number', label: 'Nomor rekening', maxLength: 40 },
+                                    { key: 'account_number', label: 'Nomor rekening', maxLength: 60 },
                                     { key: 'account_holder', label: 'Nama pemilik rekening' },
                                     { key: 'subtitle', label: 'Keterangan', maxLength: 255 },
                                 ]} /></TableCell>

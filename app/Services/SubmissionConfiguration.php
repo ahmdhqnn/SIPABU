@@ -37,6 +37,10 @@ class SubmissionConfiguration
                     ->orWhereHas('faculties', fn ($faculty) => $faculty->where('is_active', true)
                         ->whereHas('studyPrograms', fn ($program) => $program->where('is_active', true))))->exists(),
             'Rekening aktif dan lengkap tersedia' => PaymentChannel::reportable()->exists(),
+            'Seluruh kanal aktif memiliki rekening lengkap' => ! PaymentChannel::where('is_active', true)
+                ->where(fn ($query) => $query->whereNull('account_number')->orWhere('account_number', '')
+                    ->orWhereNull('account_holder')->orWhere('account_holder', ''))
+                ->exists(),
         ];
     }
 }
