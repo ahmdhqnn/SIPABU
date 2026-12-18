@@ -35,26 +35,26 @@ const CHANNEL_ITEMS: PresetCardItem[] = [
     {
         id: 'ch_digi',
         title: 'Mobile / Internet Banking',
-        description: 'Transfer dari bank mana pun ke rekening UNSAP di BJB atau BNI.',
+        description: 'Transfer dari bank mana pun ke rekening UNSAP di {banks}.',
         icon: Smartphone,
     },
     {
         id: 'ch_teller',
         title: 'Teller BJB / BNI',
-        description: 'Laporkan setoran melalui teller BJB atau BNI ke rekening penerima UNSAP.',
+        description: 'Laporkan setoran melalui teller {banks} ke rekening penerima UNSAP.',
         badge: 'Slip Kertas',
         icon: Building2,
     },
     {
         id: 'ch_atm',
         title: 'Transfer melalui ATM',
-        description: 'ATM bank mana pun, dengan tujuan rekening UNSAP di BJB atau BNI.',
+        description: 'ATM bank mana pun, dengan tujuan rekening UNSAP di {banks}.',
         icon: CreditCard,
     },
     {
         id: 'ch_transfer',
         title: 'Transfer Bank',
-        description: 'Transfer sesama bank atau antarbank ke BJB atau BNI. Pilih bank tujuan sesuai bukti.',
+        description: 'Transfer sesama bank atau antarbank ke {banks}. Pilih bank tujuan sesuai bukti.',
         icon: ArrowRightLeft,
     },
 ];
@@ -156,7 +156,7 @@ export function ChannelPresetGrid({
         return {
             ...item,
             title: item.id === 'ch_teller' ? `Teller ${bankLabel}` : item.title,
-            description: item.description.replaceAll('BJB atau BNI', bankLabel).replaceAll('BJB / BNI', bankLabel),
+            description: item.description.replace('{banks}', bankLabel),
         };
     });
     const handleCardAction = (item: PresetCardItem) => {
