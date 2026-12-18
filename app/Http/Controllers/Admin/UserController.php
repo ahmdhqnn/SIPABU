@@ -54,7 +54,7 @@ class UserController extends Controller
             $this->revokeSessions($user);
         }
 
-        return back()->with('success', "Akun {$user->name} kini ".($user->is_active ? 'AKTIF.' : 'NONAKTIF.'));
+        return back()->with('success', "Akun {$user->name} ".($user->is_active ? 'diaktifkan.' : 'dinonaktifkan.'));
     }
 
     public function resetPassword(Request $request, User $user): RedirectResponse

@@ -86,32 +86,45 @@ class MasterDataSeeder extends Seeder
             }
         }
 
-        // 6. Exact 24 Official Payment Types & Faculty Pivot Rules (PRD Section 3.3)
+        // 6. Initial payment types and faculty restrictions
         $paymentTypesData = [
-            ['PMB', 'PMB', [], true, false, null, 'Mendukung input No. Pendaftaran PMB (tanpa NIM)'],
-            ['PKKMB', 'PKKMB / PRAPASKA', [], true, false, null, 'Mendukung NIM atau No. Pendaftaran Maba'],
-            ['JAKET', 'JAKET', [], true, false, null, 'Mendukung NIM atau No. Pendaftaran Maba'],
+            ['PMB', 'PMB', [], true, false, null, 'Gunakan nomor pendaftaran PMB jika belum memiliki NIM.'],
+            ['PKKMB', 'PKKMB / PRAPASKA', [], true, false, null, 'Gunakan NIM atau nomor pendaftaran PMB.'],
+            ['JAKET', 'JAKET', [], true, false, null, 'Gunakan NIM atau nomor pendaftaran PMB.'],
             ['UB', 'UB', [], false, false, null, 'Uang Bangunan / Umum'],
-            ['UPP_GANJIL', 'UPP Ganjil', [], false, false, 'ganjil', 'Terikat periode semester Ganjil'],
-            ['UPP_GENAP', 'UPP Genap', [], false, false, 'genap', 'Terikat periode semester Genap'],
+            ['UPP_GANJIL', 'UPP Ganjil', [], false, false, 'ganjil', 'Untuk UPP semester ganjil. Periksa kesesuaian dengan periode aktif.'],
+            ['UPP_GENAP', 'UPP Genap', [], false, false, 'genap', 'Untuk UPP semester genap. Periksa kesesuaian dengan periode aktif.'],
             ['PRAKTEK', 'PRAKTEK', [], false, false, null, 'Biaya praktikum / laboratorium'],
             ['UAS', 'UAS', [], false, false, null, 'Ujian Akhir Semester'],
             ['SP', 'SP', [], false, false, 'pendek', 'Semester Pendek / Antara'],
             ['UPN', 'UPN', [], false, false, null, 'Umum'],
-            ['PBL1', 'PBL 1 / PBK 1', ['FIKES'], false, false, null, 'Default: FIKES (fleksibel via Master Data)'],
-            ['PBL2', 'PBL 2 / PBK 2', ['FIKES'], false, false, null, 'Default: FIKES (fleksibel via Master Data)'],
-            ['PPLK', 'PPLK / PPA', ['FKIP'], false, false, null, 'Default: FKIP (praktik keguruan/kependidikan)'],
-            ['PPLTM', 'PPLTM', ['FKIP'], false, false, null, 'Default: FKIP (praktik pendidikan teknik)'],
+            ['PBL1', 'PBL 1 / PBK 1', ['FIKES'], false, false, null, 'Pilih jika bukti mencantumkan PBL 1 atau PBK 1.'],
+            ['PBL2', 'PBL 2 / PBK 2', ['FIKES'], false, false, null, 'Pilih jika bukti mencantumkan PBL 2 atau PBK 2.'],
+            ['PPLK', 'PPLK / PPA', ['FKIP'], false, false, null, 'Pilih jika bukti mencantumkan PPLK atau PPA.'],
+            ['PPLTM', 'PPLTM', ['FKIP'], false, false, null, 'Pilih jika bukti mencantumkan PPLTM.'],
             ['KKN', 'KKN / PBL 3', [], false, false, null, 'Kuliah Kerja Nyata / PBL 3'],
             ['SEMPRO', 'SEMINAR / SIDANG PROPOSAL', [], false, false, null, 'Tahap Tugas Akhir'],
             ['SKRIPSI', 'SKRIPSI / TESIS', [], false, false, null, 'Tahap Tugas Akhir (S1 / S2)'],
             ['FINALISASI', 'FINALISASI / KOMPREHENSIF / UJIAN LISAN', [], false, false, null, 'Tahap Ujian Akhir'],
             ['WISUDA', 'WISUDA', [], false, false, null, 'Kelulusan'],
             ['NERS', 'PROFESI NERS', ['FIKES'], false, false, null, 'Khusus: FIKES'],
-            ['DANA_TAMB', 'DANA TAMBAHAN', [], false, true, null, 'Wajib mengisi kolom Keterangan Rincian'],
+            ['DANA_TAMB', 'DANA TAMBAHAN', [], false, true, null, 'Jelaskan keperluan pembayaran ini pada kolom keterangan.'],
             ['SUMPAH', 'ANGKAT SUMPAH', ['FIKES'], false, false, null, 'Khusus: FIKES'],
             ['LATKOM', 'LATIHAN KOMPETENSI', [], false, false, null, 'Umum / Prodi terkait'],
-            ['SKS_FTI', 'SKS (Khusus Mahasiswa FTI)', ['FTI'], false, false, null, 'Khusus FTI; opsional isi jumlah SKS di keterangan'],
+            ['SKS_FTI', 'SKS (Khusus Mahasiswa FTI)', ['FTI'], false, false, null, 'Isi jumlah SKS pada keterangan jika tercantum pada bukti pembayaran.'],
+        ];
+        $legacyHints = [
+            'PMB' => 'Mendukung input No. Pendaftaran PMB (tanpa NIM)',
+            'PKKMB' => 'Mendukung NIM atau No. Pendaftaran Maba',
+            'JAKET' => 'Mendukung NIM atau No. Pendaftaran Maba',
+            'UPP_GANJIL' => 'Terikat periode semester Ganjil',
+            'UPP_GENAP' => 'Terikat periode semester Genap',
+            'PBL1' => 'Default: FIKES (fleksibel via Master Data)',
+            'PBL2' => 'Default: FIKES (fleksibel via Master Data)',
+            'PPLK' => 'Default: FKIP (praktik keguruan/kependidikan)',
+            'PPLTM' => 'Default: FKIP (praktik pendidikan teknik)',
+            'DANA_TAMB' => 'Wajib mengisi kolom Keterangan Rincian',
+            'SKS_FTI' => 'Khusus FTI; opsional isi jumlah SKS di keterangan',
         ];
         $ptypes = [];
         foreach ($paymentTypesData as [$code, $name, $facCodes, $allowPmb, $reqNotes, $semRule, $hint]) {
@@ -128,6 +141,8 @@ class MasterDataSeeder extends Seeder
             );
             if ($pt->wasRecentlyCreated) {
                 $pt->faculties()->sync(array_map(fn ($fc) => $faculties[$fc]->id, $facCodes));
+            } elseif (isset($legacyHints[$code]) && $pt->note_hint === $legacyHints[$code]) {
+                $pt->update(['note_hint' => $hint]);
             }
             $ptypes[$code] = $pt;
         }

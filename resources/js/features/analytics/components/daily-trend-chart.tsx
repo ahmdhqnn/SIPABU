@@ -23,7 +23,7 @@ export function DailyTrendChart({ data }: DailyTrendChartProps) {
                         Volume 5 Hari Terakhir
                     </h3>
                     <p className="text-xs text-muted-foreground">
-                        Perbandingan slip masuk terhadap slip terverifikasi
+                        Perbandingan laporan masuk dan laporan yang disetujui
                     </p>
                 </div>
                 <div className="flex items-center gap-3 text-xs text-muted-foreground">

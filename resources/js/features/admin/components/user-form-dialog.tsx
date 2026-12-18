@@ -54,8 +54,7 @@ export function UserFormDialog({ open, onOpenChange }: UserFormDialogProps) {
                 <DialogHeader>
                     <DialogTitle>Tambah Akun Petugas Keuangan</DialogTitle>
                     <DialogDescription>
-                        Buat kredensial login baru untuk Staf Verifikator atau Kepala Bagian
-                        Keuangan.
+                        Buat akun untuk staf verifikator atau administrator Bagian Keuangan.
                     </DialogDescription>
                 </DialogHeader>
                 <form onSubmit={handleSubmit} className="space-y-4">
@@ -69,7 +68,7 @@ export function UserFormDialog({ open, onOpenChange }: UserFormDialogProps) {
                         />
                     </FormField>
 
-                    <FormField label="Email Institusi" required error={form.errors.email}>
+                    <FormField label="Email Akun" required error={form.errors.email}>
                         <Input
                             type="email"
                             value={form.data.email}
@@ -91,7 +90,7 @@ export function UserFormDialog({ open, onOpenChange }: UserFormDialogProps) {
                             <SelectContent>
                                 <SelectItem value="verifier">Staf Verifikator</SelectItem>
                                 <SelectItem value="admin">
-                                    Super Admin / Kabag Keuangan
+                                    Administrator
                                 </SelectItem>
                             </SelectContent>
                         </Select>

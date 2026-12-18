@@ -27,7 +27,7 @@ export function FacultyBreakdownCard({ items }: { items: FacultyStatItem[] }) {
                     Nominal Terverifikasi per Fakultas
                 </h3>
                 <p className="text-xs text-muted-foreground">
-                    Akumulasi bukti pembayaran yang sudah disetujui petugas
+                    Jumlah nominal dari laporan yang disetujui petugas
                 </p>
             </div>
             <div className="space-y-3.5 pt-1">
@@ -41,7 +41,7 @@ export function FacultyBreakdownCard({ items }: { items: FacultyStatItem[] }) {
                                         {item.code}
                                     </span>{' '}
                                     <span className="text-muted-foreground">
-                                        ({item.count} slip)
+                                        ({item.count} laporan)
                                     </span>
                                 </div>
                                 <span className="font-mono font-medium tabular-nums">
@@ -67,7 +67,7 @@ export function TopPaymentTypesCard({ items }: { items: PaymentTypeStatItem[] })
                     KONTRIBUSI POS BIAYA
                 </div>
                 <h3 className="text-base font-semibold tracking-tight text-foreground">
-                    Top Pos Biaya Pembayaran
+                    Jenis Pembayaran Terbesar
                 </h3>
                 <p className="text-xs text-muted-foreground">
                     Jenis pembayaran dengan nominal terverifikasi tertinggi
@@ -82,7 +82,7 @@ export function TopPaymentTypesCard({ items }: { items: PaymentTypeStatItem[] })
                                 <div className="truncate">
                                     <span className="font-medium text-foreground">{item.name}</span>{' '}
                                     <span className="text-muted-foreground">
-                                        ({item.count} item)
+                                        ({item.count} rincian)
                                     </span>
                                 </div>
                                 <span className="font-mono font-medium tabular-nums">

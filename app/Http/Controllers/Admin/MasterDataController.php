@@ -8,6 +8,7 @@ use App\Models\Faculty;
 use App\Models\PaymentChannel;
 use App\Models\PaymentType;
 use App\Models\StudyProgram;
+use App\Services\SubmissionConfiguration;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -35,6 +36,7 @@ class MasterDataController extends Controller
                 'faculty_codes' => $pt->faculties->pluck('code')->values()->all(),
             ]),
             'channels' => PaymentChannel::orderBy('id')->get(),
+            'submissionChecks' => app(SubmissionConfiguration::class)->checks(),
         ]);
     }
 
@@ -46,7 +48,7 @@ class MasterDataController extends Controller
             'semester_type' => ['required', Rule::in(['ganjil', 'genap', 'pendek'])],
         ]);
 
-        AcademicPeriod::create([...$data, 'is_active' => false, 'is_open_for_submission' => true]);
+        AcademicPeriod::create([...$data, 'is_active' => false, 'is_open_for_submission' => false]);
 
         return back()->with('success', "Periode {$data['name']} berhasil ditambahkan.");
     }
@@ -54,31 +56,44 @@ class MasterDataController extends Controller
     public function activatePeriod(AcademicPeriod $period): RedirectResponse
     {
         DB::transaction(function () use ($period) {
-            AcademicPeriod::query()->update(['is_active' => false]);
-            AcademicPeriod::whereKey($period->id)->update(['is_active' => true]);
+            AcademicPeriod::query()->update(['is_active' => false, 'is_open_for_submission' => false]);
+            AcademicPeriod::whereKey($period->id)->update(['is_active' => true, 'is_open_for_submission' => false]);
         });
 
-        return back()->with('success', "Periode aktif diubah ke {$period->name}.");
+        return back()->with('success', "Periode aktif diubah ke {$period->name}. Pelaporan masih ditutup sampai Anda membukanya.");
     }
 
     public function togglePeriodSubmission(AcademicPeriod $period): RedirectResponse
     {
+        if (! $period->is_open_for_submission) {
+            if (! $period->is_active) {
+                return back()->with('error', 'Aktifkan periode ini sebelum membuka pelaporan.');
+            }
+            $incomplete = array_keys(array_filter(app(SubmissionConfiguration::class)->checks(), fn ($ready) => ! $ready));
+            if ($incomplete !== []) {
+                return back()->with('error', 'Pelaporan belum dapat dibuka. Lengkapi: '.implode(', ', $incomplete).'.');
+            }
+            if (app()->environment('production') && ! app(SubmissionConfiguration::class)->hasProductionTurnstileKeys()) {
+                return back()->with('error', 'Siapkan kunci verifikasi keamanan di server sebelum membuka pelaporan.');
+            }
+        }
         $period->update(['is_open_for_submission' => ! $period->is_open_for_submission]);
 
         return back()->with(
             $period->is_open_for_submission ? 'success' : 'warning',
-            "Form pelaporan periode {$period->name} kini ".($period->is_open_for_submission ? 'DIBUKA.' : 'DITUTUP.')
+            "Formulir pelaporan periode {$period->name} ".($period->is_open_for_submission ? 'dibuka.' : 'ditutup.')
         );
     }
 
     public function storeFaculty(Request $request): RedirectResponse
     {
+        $request->merge(['code' => strtoupper(trim((string) $request->input('code', '')))]);
         $data = $request->validate([
             'code' => ['required', 'string', 'max:20', 'unique:faculties,code'],
             'name' => ['required', 'string', 'max:150'],
         ]);
 
-        Faculty::create(['code' => strtoupper($data['code']), 'name' => $data['name'], 'is_active' => true]);
+        Faculty::create(['code' => $data['code'], 'name' => $data['name'], 'is_active' => true]);
 
         return back()->with('success', "Fakultas {$data['code']} berhasil ditambahkan.");
     }
@@ -92,14 +107,15 @@ class MasterDataController extends Controller
 
     public function storeStudyProgram(Request $request): RedirectResponse
     {
+        $request->merge(['code' => strtoupper(trim((string) $request->input('code', '')))]);
         $data = $request->validate([
             'faculty_id' => ['required', 'integer', 'exists:faculties,id'],
-            'code' => ['required', 'string', 'max:20'],
+            'code' => ['required', 'string', 'max:20', Rule::unique('study_programs', 'code')->where('faculty_id', $request->input('faculty_id'))],
             'name' => ['required', 'string', 'max:150'],
             'degree' => ['required', Rule::in(['D3', 'S1', 'S2', 'Profesi'])],
         ]);
 
-        StudyProgram::create([...$data, 'code' => strtoupper($data['code']), 'is_active' => true]);
+        StudyProgram::create([...$data, 'is_active' => true]);
 
         return back()->with('success', "Program Studi {$data['name']} berhasil ditambahkan.");
     }
@@ -108,15 +124,17 @@ class MasterDataController extends Controller
     {
         $studyProgram->update(['is_active' => ! $studyProgram->is_active]);
 
-        return back()->with('success', "Status Prodi {$studyProgram->name} diperbarui.");
+        return back()->with('success', "Status program studi {$studyProgram->name} diperbarui.");
     }
 
     public function storePaymentType(Request $request): RedirectResponse
     {
+        $request->merge(['code' => strtoupper(trim((string) $request->input('code', '')))]);
         $data = $request->validate([
             'code' => ['required', 'string', 'max:40', 'unique:payment_types,code'],
             'name' => ['required', 'string', 'max:150'],
             'note_hint' => ['nullable', 'string', 'max:255'],
+            'semester_rule' => ['nullable', Rule::in(['ganjil', 'genap', 'pendek'])],
             'allow_registration_number' => ['boolean'],
             'requires_notes' => ['boolean'],
             'faculty_ids' => ['array'],
@@ -124,9 +142,10 @@ class MasterDataController extends Controller
         ]);
 
         $pt = PaymentType::create([
-            'code' => strtoupper($data['code']),
+            'code' => $data['code'],
             'name' => $data['name'],
             'note_hint' => $data['note_hint'] ?? null,
+            'semester_rule' => $data['semester_rule'] ?? null,
             'allow_registration_number' => (bool) ($data['allow_registration_number'] ?? false),
             'requires_notes' => (bool) ($data['requires_notes'] ?? false),
             'is_active' => true,
@@ -141,6 +160,7 @@ class MasterDataController extends Controller
         $data = $request->validate([
             'name' => ['sometimes', 'required', 'string', 'max:150'],
             'note_hint' => ['sometimes', 'nullable', 'string', 'max:255'],
+            'semester_rule' => ['sometimes', 'nullable', Rule::in(['ganjil', 'genap', 'pendek'])],
             'is_active' => ['sometimes', 'boolean'],
             'allow_registration_number' => ['sometimes', 'boolean'],
             'requires_notes' => ['sometimes', 'boolean'],
@@ -165,6 +185,7 @@ class MasterDataController extends Controller
 
     public function updateFaculty(Request $request, Faculty $faculty): RedirectResponse
     {
+        $request->merge(['code' => strtoupper(trim((string) $request->input('code', '')))]);
         $faculty->update($request->validate([
             'code' => ['required', 'string', 'max:20', Rule::unique('faculties', 'code')->ignore($faculty)],
             'name' => ['required', 'string', 'max:150'],
@@ -175,8 +196,9 @@ class MasterDataController extends Controller
 
     public function updateStudyProgram(Request $request, StudyProgram $studyProgram): RedirectResponse
     {
+        $request->merge(['code' => strtoupper(trim((string) $request->input('code', '')))]);
         $studyProgram->update($request->validate([
-            'code' => ['required', 'string', 'max:20'],
+            'code' => ['required', 'string', 'max:20', Rule::unique('study_programs', 'code')->where('faculty_id', $studyProgram->faculty_id)->ignore($studyProgram)],
             'name' => ['required', 'string', 'max:150'],
             'degree' => ['required', Rule::in(['D3', 'S1', 'S2', 'Profesi'])],
         ]));

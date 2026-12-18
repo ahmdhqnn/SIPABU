@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title inertia>SIPABU — Sistem Pelaporan Bukti Pembayaran UNSAP</title>
+    <title inertia>SIGAP — Sistem Pelaporan Bukti Pembayaran UNSAP</title>
     <link rel="icon" type="image/png" href="/favicon.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -89,7 +89,7 @@
     @inertiaHead
 </head>
 <body class="min-h-screen bg-background font-sans text-foreground antialiased selection:bg-yellow-bright/35 selection:text-foreground">
-    <div id="sipabu-boot-loader" role="status" aria-live="polite" aria-label="Memuat SIPABU UNSAP">
+    <div id="sipabu-boot-loader" role="status" aria-live="polite" aria-label="Memuat SIGAP UNSAP">
         <img
             src="/assets/logo/unsap_logo.png"
             alt="Logo Universitas Sebelas April"
@@ -101,7 +101,7 @@
             <div id="sipabu-boot-bar"></div>
         </div>
         <div style="text-align:center;">
-            <div class="boot-title">SIPABU UNSAP</div>
+            <div class="boot-title">SIGAP UNSAP</div>
             <div class="boot-sub">Memuat layanan pelaporan...</div>
         </div>
     </div>

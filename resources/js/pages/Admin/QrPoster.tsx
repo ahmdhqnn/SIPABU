@@ -22,14 +22,14 @@ interface QrPosterPageProps {
 
 export default function QrPoster({ defaultUrl }: QrPosterPageProps) {
     const [targetUrl, setTargetUrl] = useState(
-        defaultUrl || 'https://sipabu.unsap.ac.id/lapor'
+        defaultUrl
     );
     const [title, setTitle] = useState('Lapor Bukti Pembayaran UNSAP');
     const [subtitle, setSubtitle] = useState(
-        'Pindai QR Code untuk melapor bukti bayar tanpa antre di loket'
+        'Pindai kode QR untuk mengirim laporan dan bukti pembayaran'
     );
     const [locationLabel, setLocationLabel] = useState(
-        'Loket Bagian Keuangan — Kampus 1 UNSAP Sumedang'
+        'Bagian Keuangan Universitas Sebelas April'
     );
 
     const liveSvgUrl = useMemo(
@@ -43,12 +43,12 @@ export default function QrPoster({ defaultUrl }: QrPosterPageProps) {
 
     return (
         <>
-            <Head title="Poster Layanan Pembayaran" />
+            <Head title="Poster Pelaporan Pembayaran" />
             <StaffLayout activeNav="qr">
                 <div className="no-print">
                     <PageHeader
-                        title="Poster Layanan Pembayaran"
-                        description="Hasilkan poster QR Code siap cetak (A4 / A5) maupun vektor SVG untuk ditempel di loket keuangan dan mading fakultas."
+                        title="Poster Pelaporan Pembayaran"
+                        description="Atur teks dan tautan poster, lalu cetak atau unduh kode QR untuk loket keuangan dan papan informasi fakultas."
                     />
                 </div>
 
@@ -58,12 +58,11 @@ export default function QrPoster({ defaultUrl }: QrPosterPageProps) {
                         <CardHeader className="border-b">
                             <CardTitle className="text-base">Konfigurasi Teks &amp; Tautan</CardTitle>
                             <CardDescription className="text-xs">
-                                QR Code dihasilkan langsung secara vektor presisi tinggi di sisi
-                                server.
+                                Periksa tautan tujuan sebelum mencetak atau membagikan poster.
                             </CardDescription>
                         </CardHeader>
                         <CardContent className="space-y-4 pt-6">
-                            <FormField label="URL Tujuan QR Code" htmlFor="qr-url">
+                            <FormField label="Tautan Tujuan Kode QR" htmlFor="qr-url">
                                 <Input
                                     id="qr-url"
                                     value={targetUrl}
@@ -125,7 +124,7 @@ export default function QrPoster({ defaultUrl }: QrPosterPageProps) {
                                     className="mx-auto mb-3 size-14 object-contain"
                                 />
                                 <div className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-neutral-600">
-                                    SIPABU • UNIVERSITAS SEBELAS APRIL
+                                    SIGAP • UNIVERSITAS SEBELAS APRIL
                                 </div>
                                 <h2 className="mt-1.5 text-2xl font-semibold tracking-tight text-neutral-950">
                                     {title}
@@ -138,7 +137,7 @@ export default function QrPoster({ defaultUrl }: QrPosterPageProps) {
                                 <div className="mx-auto inline-flex flex-col items-center rounded-md border border-neutral-200 bg-white p-4">
                                     <img
                                         src={liveSvgUrl}
-                                        alt="QR Code SIPABU UNSAP"
+                                        alt="Kode QR portal pelaporan pembayaran UNSAP"
                                         className="size-56"
                                     />
                                 </div>
@@ -157,19 +156,19 @@ export default function QrPoster({ defaultUrl }: QrPosterPageProps) {
                                         <div className="font-mono font-semibold text-neutral-950">
                                             01. Pindai QR
                                         </div>
-                                        <div>Buka portal resmi</div>
+                                        <div>Buka formulir pelaporan</div>
                                     </div>
                                     <div className="px-2">
                                         <div className="font-mono font-semibold text-neutral-950">
                                             02. Unggah Slip
                                         </div>
-                                        <div>Kompresi otomatis</div>
+                                        <div>Kirim laporan pembayaran</div>
                                     </div>
                                     <div className="px-2">
                                         <div className="font-mono font-semibold text-neutral-950">
-                                            03. Bukti Sah
+                                            03. Cek Status
                                         </div>
-                                        <div>Bukti verifikasi QR</div>
+                                        <div>Simpan Kode Lapor</div>
                                     </div>
                                 </div>
 

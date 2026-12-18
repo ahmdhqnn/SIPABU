@@ -23,7 +23,7 @@ export function BrandLogo({
             {!compact && (
                 <div className="grid flex-1 text-left leading-tight">
                     <span className="truncate text-sm font-semibold tracking-tight text-foreground">
-                        SIPABU
+                        SIGAP
                     </span>
                     {subtitle && (
                         <span

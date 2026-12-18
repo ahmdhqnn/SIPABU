@@ -9,7 +9,7 @@ import { FlashToaster } from '@/shared/components/flash-toaster';
 import { NavigationProgress } from '@/shared/components/loading-screen';
 import { TooltipProvider } from '@/shared/ui/tooltip';
 
-const appName = 'SIPABU UNSAP';
+const appName = 'SIGAP UNSAP';
 
 function dismissBootLoader() {
     const loader = document.getElementById('sipabu-boot-loader');

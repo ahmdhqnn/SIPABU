@@ -57,12 +57,12 @@ export default function TrackStatus({
 
     return (
         <>
-            <Head title="Cek Status & Revisi Mandiri" />
+            <Head title="Cek Status Laporan" />
             <PublicLayout activeNav="lacak">
                 <div className="mx-auto max-w-4xl space-y-8">
                     <PageHeader
-                        title="Pelacakan Status & Revisi Mandiri"
-                        description="Masukkan kombinasi Kode Lapor dan NIM atau Nomor Pendaftaran PMB untuk memeriksa status verifikasi."
+                        title="Cek Status Laporan"
+                        description="Masukkan Kode Lapor yang diterima setelah mengirim laporan, lalu isi NIM atau nomor pendaftaran PMB."
                     />
 
                     {/* Hairline Search Bar */}
@@ -75,7 +75,7 @@ export default function TrackStatus({
                                 id="track-code"
                                 value={code}
                                 onChange={(e) => setCode(e.target.value)}
-                                placeholder="Contoh: SPB-20261-849190"
+                                placeholder="Contoh: SIG-20261-A1B2C3D4E5"
                                 className="font-mono"
                                 required
                                 onInvalid={requireMessage('Isi Kode Lapor.')}
@@ -130,15 +130,14 @@ export default function TrackStatus({
                                     <AlertDescription className="space-y-3 pt-1">
                                         <p className="text-xs">
                                             Diverifikasi oleh <strong>{report.verifier_name}</strong>{' '}
-                                            pada {report.verified_at}. Silakan unduh Bukti Verifikasi
-                                            Digital ber-QR resmi di bawah ini.
+                                            pada {report.verified_at}. Buka bukti verifikasi untuk mencetak atau menyimpannya sebagai PDF.
                                         </p>
                                         <Button size="sm" asChild>
                                             <Link
                                                 href={`/bukti-verifikasi/${encodeURIComponent(report.report_code)}/download`}
                                             >
                                                 <Download className="size-4" />
-                                                <span>Buka &amp; Unduh Bukti Verifikasi Digital</span>
+                                                <span>Buka Bukti Verifikasi</span>
                                             </Link>
                                         </Button>
                                     </AlertDescription>
@@ -226,7 +225,7 @@ export default function TrackStatus({
                                     <div className="grid grid-cols-2 gap-4 text-xs">
                                         <div>
                                             <span className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
-                                                Metode & Bank Tujuan
+                                                Metode dan Bank Tujuan
                                             </span>
                                             <div className="mt-0.5 font-medium text-foreground">
                                                 {report.channel_name}
@@ -273,7 +272,7 @@ export default function TrackStatus({
                                         ))}
                                         <div className="flex items-center justify-between bg-yellow-muted/35 px-3 py-3 text-sm">
                                             <span className="font-medium text-foreground">
-                                                Total Slip
+                                                Total Nominal Dilaporkan
                                             </span>
                                             <span className="font-mono font-bold tabular-nums text-foreground">
                                                 {formatCurrency(report.total_amount)}
@@ -286,13 +285,13 @@ export default function TrackStatus({
                                 <div className="space-y-4 lg:pl-8">
                                     <div className="border-b border-border pb-4">
                                         <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
-                                            AUDIT LOG
+                                            RIWAYAT LAPORAN
                                         </div>
                                         <h3 className="mt-1 text-base font-semibold tracking-tight text-foreground">
                                             Linimasa Status
                                         </h3>
                                         <p className="text-xs text-muted-foreground">
-                                            Catatan transisi resmi yang tercatat permanen
+                                            Riwayat pengiriman dan pemeriksaan laporan
                                         </p>
                                     </div>
                                     <ReportTimeline logs={report.logs ?? []} />

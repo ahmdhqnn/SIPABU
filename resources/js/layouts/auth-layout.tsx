@@ -44,7 +44,7 @@ export function AuthLayout({ children }: AuthLayoutProps) {
                     </div>
                     {children}
                     <p className="text-center font-mono text-[11px] text-muted-foreground">
-                        AKSES KHUSUS STAF VERIFIKATOR &amp; BAGIAN KEUANGAN UNSAP
+                        AKSES PETUGAS BAGIAN KEUANGAN UNSAP
                     </p>
                 </div>
             </main>

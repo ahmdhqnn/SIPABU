@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
     'faculty_id',
     'study_program_id',
     'payment_channel_id',
+    'channel_snapshot',
     'identifier_type',
     'student_identifier',
     'student_name',
@@ -46,6 +47,7 @@ class PaymentReport extends Model
     {
         return [
             'payment_date' => 'date:Y-m-d',
+            'channel_snapshot' => 'array',
             'total_amount' => 'integer',
             'slip_file_size' => 'integer',
             'revision_count' => 'integer',

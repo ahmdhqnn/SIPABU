@@ -22,6 +22,7 @@ import {
     DialogTitle,
 } from '@/shared/ui/dialog';
 import { Input } from '@/shared/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select';
 import { Switch } from '@/shared/ui/switch';
 import {
     Table,
@@ -38,6 +39,36 @@ interface PaymentTypesTabProps {
     faculties: Faculty[];
 }
 
+const SEMESTER_LABELS: Record<string, string> = {
+    ganjil: 'Ganjil',
+    genap: 'Genap',
+    pendek: 'Pendek / Antara',
+};
+
+function SemesterRuleField({ value, onChange, error }: {
+    value: string;
+    onChange: (value: string) => void;
+    error?: string;
+}) {
+    return (
+        <FormField
+            label="Semester terkait"
+            error={error}
+            description="Jika berbeda dari periode aktif, mahasiswa mendapat peringatan dan tetap dapat mengirim laporan."
+        >
+            <Select value={value || 'all'} onValueChange={(next) => onChange(next === 'all' ? '' : next)}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                    <SelectItem value="all">Semua semester</SelectItem>
+                    <SelectItem value="ganjil">Ganjil</SelectItem>
+                    <SelectItem value="genap">Genap</SelectItem>
+                    <SelectItem value="pendek">Pendek / Antara</SelectItem>
+                </SelectContent>
+            </Select>
+        </FormField>
+    );
+}
+
 export function PaymentTypesTab({ paymentTypes, faculties }: PaymentTypesTabProps) {
     const [createOpen, setCreateOpen] = useState(false);
     const [editingPt, setEditingPt] = useState<PaymentType | null>(null);
@@ -46,12 +77,14 @@ export function PaymentTypesTab({ paymentTypes, faculties }: PaymentTypesTabProp
         code: '',
         name: '',
         note_hint: '',
+        semester_rule: '',
         allow_registration_number: false,
         requires_notes: false,
         faculty_ids: [] as number[],
     });
 
     const editForm = useForm({
+        semester_rule: '',
         allow_registration_number: false,
         requires_notes: false,
         faculty_ids: [] as number[],
@@ -60,6 +93,7 @@ export function PaymentTypesTab({ paymentTypes, faculties }: PaymentTypesTabProp
     const openEditDialog = (pt: PaymentType) => {
         setEditingPt(pt);
         editForm.setData({
+            semester_rule: pt.semester_rule ?? '',
             allow_registration_number: pt.allow_registration_number,
             requires_notes: pt.requires_notes,
             faculty_ids: [...(pt.faculty_ids ?? [])],
@@ -104,16 +138,15 @@ export function PaymentTypesTab({ paymentTypes, faculties }: PaymentTypesTabProp
                 <CardHeader className="flex flex-col gap-3 border-b sm:flex-row sm:items-center sm:justify-between">
                     <div>
                         <CardTitle className="text-base">
-                            {paymentTypes.length} Jenis Pembayaran &amp; Aturan Pembatasan Fakultas
+                            {paymentTypes.length} Jenis Pembayaran
                         </CardTitle>
                         <CardDescription className="text-xs">
-                            Pilih fakultas yang dapat menggunakan jenis pembayaran ini. Kosongkan
-                            centang fakultas agar berlaku untuk Semua Fakultas.
+                            Atur semester terkait, identitas PMB, keterangan wajib, dan cakupan fakultas untuk setiap jenis pembayaran.
                         </CardDescription>
                     </div>
                     <Button type="button" size="sm" onClick={() => setCreateOpen(true)}>
                         <Plus className="size-4" />
-                        <span>Tambah Jenis Bayar</span>
+                        <span>Tambah Jenis Pembayaran</span>
                     </Button>
                 </CardHeader>
 
@@ -134,7 +167,7 @@ export function PaymentTypesTab({ paymentTypes, faculties }: PaymentTypesTabProp
                                 const rules = [
                                     pt.allow_registration_number ? 'Bisa PMB' : '',
                                     pt.requires_notes ? 'Wajib Keterangan' : '',
-                                    pt.semester_rule ? `Smt ${pt.semester_rule}` : '',
+                                    pt.semester_rule ? `Semester ${SEMESTER_LABELS[pt.semester_rule] ?? pt.semester_rule}` : '',
                                 ].filter(Boolean);
 
                                 return (
@@ -190,7 +223,7 @@ export function PaymentTypesTab({ paymentTypes, faculties }: PaymentTypesTabProp
                                                 onClick={() => openEditDialog(pt)}
                                             >
                                                 <Settings2 className="size-3.5" />
-                                                <span>Atur Fakultas</span>
+                                                <span>Atur Ketentuan</span>
                                             </Button>
                                         </TableCell>
                                     </TableRow>
@@ -207,7 +240,7 @@ export function PaymentTypesTab({ paymentTypes, faculties }: PaymentTypesTabProp
                     <DialogHeader>
                         <DialogTitle>Tambah Jenis Pembayaran</DialogTitle>
                         <DialogDescription>
-                            Tambahkan pos biaya baru ke dalam katalog resmi SIPABU UNSAP.
+                            Tambahkan jenis pembayaran yang dapat dipilih pada formulir mahasiswa.
                         </DialogDescription>
                     </DialogHeader>
                     <form onSubmit={handleCreateSubmit} className="space-y-4">
@@ -235,6 +268,11 @@ export function PaymentTypesTab({ paymentTypes, faculties }: PaymentTypesTabProp
                                 placeholder="Contoh: Tulis gelombang ujian"
                             />
                         </FormField>
+                        <SemesterRuleField
+                            value={createForm.data.semester_rule}
+                            onChange={(value) => createForm.setData('semester_rule', value)}
+                            error={createForm.errors.semester_rule}
+                        />
                         <div className="space-y-2.5 rounded-lg border p-3 text-xs">
                             <label className="flex items-center gap-2.5 cursor-pointer">
                                 <Checkbox
@@ -264,24 +302,31 @@ export function PaymentTypesTab({ paymentTypes, faculties }: PaymentTypesTabProp
                                 Batal
                             </Button>
                             <Button type="submit" disabled={createForm.processing}>
-                                Simpan Jenis Bayar
+                                Simpan Jenis Pembayaran
                             </Button>
                         </DialogFooter>
                     </form>
                 </DialogContent>
             </Dialog>
 
-            {/* Edit Faculty Restriction Dialog */}
+            {/* Edit Payment Type Rules Dialog */}
             <Dialog open={Boolean(editingPt)} onOpenChange={(v) => !v && setEditingPt(null)}>
                 <DialogContent>
                     <DialogHeader>
-                        <DialogTitle>Atur Cakupan: {editingPt?.name}</DialogTitle>
+                        <DialogTitle>Atur Ketentuan: {editingPt?.name}</DialogTitle>
                         <DialogDescription>
-                            Centang fakultas tertentu jika pos biaya ini terbatas, atau kosongkan
-                            semua pilihan agar tampil di <strong>Semua Fakultas</strong>.
+                            Atur semester, identitas PMB, keterangan, dan fakultas yang dapat memakai jenis pembayaran ini.
                         </DialogDescription>
                     </DialogHeader>
                     <form onSubmit={handleEditSubmit} className="space-y-4">
+                        <SemesterRuleField
+                            value={editForm.data.semester_rule}
+                            onChange={(value) => editForm.setData('semester_rule', value)}
+                            error={editForm.errors.semester_rule}
+                        />
+                        <p className="text-xs text-muted-foreground">
+                            Kosongkan pilihan fakultas agar berlaku untuk semua fakultas.
+                        </p>
                         <div className="grid grid-cols-2 gap-2.5">
                             {faculties.map((fac) => {
                                 const checked = editForm.data.faculty_ids.includes(fac.id);

@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Models\PaymentChannel;
 use App\Models\PaymentType;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -35,7 +36,12 @@ class ReportDataRequest extends FormRequest
                     $fail('Isi nomor WhatsApp atau alamat email yang valid.');
                 }
             }],
-            'payment_channel_id' => ['required', 'integer', Rule::exists('payment_channels', 'id')->where('is_active', true)->whereIn('bank_name', ['Bank BJB', 'Bank BNI'])->whereIn('channel_type', ['teller', 'digi', 'atm', 'transfer'])],
+            'payment_channel_id' => ['required', 'integer', Rule::exists('payment_channels', 'id')->where(fn ($query) => $query
+                ->where('is_active', true)
+                ->whereIn('bank_name', PaymentChannel::DESTINATION_BANKS)
+                ->whereIn('channel_type', PaymentChannel::METHODS)
+                ->whereNotNull('account_number')->where('account_number', '!=', '')
+                ->whereNotNull('account_holder')->where('account_holder', '!=', ''))],
             'payment_date' => ['required', 'date_format:Y-m-d', 'before_or_equal:today'],
             'reference_number' => ['required', 'string', 'max:100'],
             'slip_file' => [$new ? 'required' : 'nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:2048'],
@@ -58,7 +64,7 @@ class ReportDataRequest extends FormRequest
 
             $items = $this->input('items');
             if (array_sum(array_column($items, 'amount')) !== (int) $this->input('slip_total_amount')) {
-                $validator->errors()->add('slip_total_amount', 'Jumlah rincian harus sama dengan nominal pada slip.');
+                $validator->errors()->add('slip_total_amount', 'Jumlah rincian harus sama dengan nominal pada bukti pembayaran.');
             }
 
             $types = PaymentType::with('faculties:id')->whereIn('id', array_column($items, 'payment_type_id'))->get()->keyBy('id');
@@ -86,7 +92,7 @@ class ReportDataRequest extends FormRequest
             'items.*.payment_type_id.distinct' => 'Gabungkan nominal untuk jenis pembayaran yang sama dalam satu baris.',
             'faculty_id.exists' => 'Pilih fakultas yang masih aktif.',
             'study_program_id.exists' => 'Pilih program studi aktif yang sesuai fakultas.',
-            'payment_channel_id.exists' => 'Pilih kanal pembayaran yang masih aktif.',
+            'payment_channel_id.exists' => 'Pilih metode pembayaran dan bank tujuan yang tersedia.',
             'turnstile_token.required' => 'Selesaikan verifikasi keamanan terlebih dahulu.',
         ];
     }

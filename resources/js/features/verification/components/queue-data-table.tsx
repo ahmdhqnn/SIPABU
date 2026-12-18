@@ -37,8 +37,8 @@ export function QueueDataTable({ reports, onInspectReport }: QueueDataTableProps
                 <TableHeader className="bg-muted/40">
                     <TableRow>
                         <TableHead>Kode Lapor &amp; Tanggal</TableHead>
-                        <TableHead>Mahasiswa &amp; Prodi</TableHead>
-                        <TableHead>Kanal &amp; Referensi Transaksi</TableHead>
+                        <TableHead>Mahasiswa dan Program Studi</TableHead>
+                        <TableHead>Metode dan Referensi Transaksi</TableHead>
                         <TableHead className="whitespace-nowrap text-right">Nominal</TableHead>
                         <TableHead>Status &amp; Indikator</TableHead>
                         <TableHead className="whitespace-nowrap text-right">Aksi</TableHead>
@@ -73,7 +73,7 @@ export function QueueDataTable({ reports, onInspectReport }: QueueDataTableProps
                                     {formatCurrency(row.total_amount)}
                                 </div>
                                 <div className="text-[11px] text-muted-foreground">
-                                    {row.items_count} item
+                                    {row.items_count} rincian
                                 </div>
                             </TableCell>
                             <TableCell>

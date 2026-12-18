@@ -81,7 +81,7 @@ export function FacultiesTab({ faculties }: FacultiesTabProps) {
                 <CardHeader className="flex flex-col gap-3 border-b sm:flex-row sm:items-center sm:justify-between">
                     <div>
                         <CardTitle className="text-base">
-                            {faculties.length} Fakultas &amp; Program Studi Resmi UNSAP
+                            {faculties.length} Fakultas dan Program Studi
                         </CardTitle>
                         <CardDescription className="text-xs">
                             Kelola nama fakultas, program studi, dan ketersediaannya pada formulir pelaporan.

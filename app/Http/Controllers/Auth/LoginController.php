@@ -37,7 +37,7 @@ class LoginController extends Controller
         $request->session()->regenerate();
 
         return redirect()->intended(route('verifikasi.index'))
-            ->with('success', 'Selamat datang kembali, '.Auth::user()->name.'.');
+            ->with('success', 'Selamat datang, '.Auth::user()->name);
     }
 
     public function destroy(Request $request): RedirectResponse

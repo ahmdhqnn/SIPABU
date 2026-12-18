@@ -283,7 +283,7 @@ export function StaffLayout({
                             <BrandLogo subtitle="Administrasi Keuangan" />
                         </SheetTitle>
                         <SheetDescription className="sr-only">
-                            Navigasi panel staf verifikator dan super admin SIPABU UNSAP
+                            Navigasi panel staf verifikator dan administrator SIGAP UNSAP
                         </SheetDescription>
                     </SheetHeader>
                     <div className="flex-1 space-y-5 overflow-y-auto p-3">
@@ -383,7 +383,7 @@ export function StaffLayout({
                 <main className="min-w-0 flex-1 p-4 sm:p-6 lg:p-6">
                     <div className="mx-auto w-full max-w-[1600px] space-y-6">{children}</div>
                 </main>
-                <footer className="no-print border-t px-4 py-4 text-xs text-muted-foreground sm:px-6">SIPABU · Administrasi Keuangan Universitas Sebelas April</footer>
+                <footer className="no-print border-t px-4 py-4 text-xs text-muted-foreground sm:px-6">SIGAP · Administrasi Keuangan Universitas Sebelas April</footer>
             </div>
 
             <ExcelPreviewDialog

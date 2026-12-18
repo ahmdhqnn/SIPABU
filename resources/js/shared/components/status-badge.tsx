@@ -19,7 +19,7 @@ export function StatusBadge({
     const config = STATUS_CONFIG[status] ?? STATUS_CONFIG.PENDING;
     const text =
         status === 'REVISED' && revisionCount
-            ? `Revisi #${revisionCount}`
+            ? `Revisi ke-${revisionCount}`
             : compact
               ? config.shortLabel
               : config.label;

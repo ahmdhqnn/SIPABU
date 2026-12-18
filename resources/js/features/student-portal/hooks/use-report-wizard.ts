@@ -91,6 +91,10 @@ export function useReportWizard({
             String(faculties.find((f) => f.code === code)?.id ?? defaultFacultyId);
         const findType = (code: string) =>
             String(paymentTypes.find((t) => t.code === code)?.id ?? '');
+        const uppCode = activePeriod?.semester_type === 'ganjil'
+            ? 'UPP_GANJIL'
+            : activePeriod?.semester_type === 'genap' ? 'UPP_GENAP' : null;
+        const uppTypeId = uppCode ? findType(uppCode) : '';
 
         let nextIdentifierType: IdentifierType = 'NIM';
         let nextFacultyId = defaultFacultyId;
@@ -103,10 +107,12 @@ export function useReportWizard({
         else if (preset === 'ch_digi') nextChannelId = findChannel('digi');
         else if (preset === 'ch_atm') nextChannelId = findChannel('atm');
         else if (preset === 'ch_transfer') nextChannelId = findChannel('transfer');
-        else if (preset === 'ch_multi' || preset === 'pkg_multi') {
+        else if (preset === 'pkg_upp') {
+            nextItems = [{ payment_type_id: uppTypeId, amount: '', notes: '' }];
+        } else if (preset === 'ch_multi' || preset === 'pkg_multi') {
             nextChannelId = findChannel('teller');
             nextItems = [
-                { payment_type_id: findType('UPP_GANJIL'), amount: '', notes: '' },
+                { payment_type_id: uppTypeId, amount: '', notes: '' },
                 { payment_type_id: findType('PRAKTEK'), amount: '', notes: '' },
             ];
         } else if (preset === 'ch_pmb' || preset === 'pkg_pmb') {
@@ -183,7 +189,7 @@ export function useReportWizard({
             }
             if (form.data.identifier_type === 'PMB' && !pt.allow_registration_number) {
                 result.push(
-                    'Mode Calon Mahasiswa Baru (PMB) aktif — pos pembayaran tanpa NIM umumnya adalah PMB, PKKMB/PRAPASKA, dan JAKET.'
+                    `Jenis "${pt.name}" memerlukan NIM. Pilih jenis pembayaran yang mendukung nomor pendaftaran PMB.`
                 );
             }
         });
@@ -255,7 +261,7 @@ export function useReportWizard({
                 !form.data.student_name.trim() ||
                 !form.data.student_contact.trim()
             ) {
-                return 'Lengkapi NIM / No. Pendaftaran PMB, Nama Lengkap, dan Nomor WhatsApp / Email aktif.';
+                return 'Lengkapi NIM atau nomor pendaftaran PMB, nama lengkap, dan kontak aktif.';
             }
         }
 
@@ -264,17 +270,17 @@ export function useReportWizard({
                 const it = form.data.items[i];
                 const amt = parseNominalInput(it.amount);
                 if (!it.payment_type_id) {
-                    return `Rincian Item #${i + 1}: pilih jenis pembayaran terlebih dahulu.`;
+                    return `Rincian ${i + 1}: pilih jenis pembayaran terlebih dahulu.`;
                 }
                 if (amt < 1000) {
-                    return `Rincian Item #${i + 1}: nominal minimal Rp 1.000.`;
+                    return `Rincian ${i + 1}: nominal minimal Rp 1.000.`;
                 }
                 if (form.data.items.some((other, index) => index !== i && other.payment_type_id === it.payment_type_id)) {
                     return 'Gabungkan nominal untuk jenis pembayaran yang sama dalam satu baris.';
                 }
                 const pt = paymentTypes.find((t) => t.id === Number(it.payment_type_id));
                 if (pt?.requires_notes && !it.notes.trim()) {
-                    return `Rincian Item #${i + 1} (${pt.name}): kolom keterangan rincian wajib diisi.`;
+                    return `Rincian ${i + 1} (${pt.name}): keterangan wajib diisi.`;
                 }
             }
         }
@@ -308,7 +314,7 @@ export function useReportWizard({
             setFileMeta(processed);
             form.setData('slip_file', processed.file);
         } catch (err) {
-            setClientError(err instanceof Error ? err.message : 'Gagal memproses berkas slip.');
+            setClientError(err instanceof Error ? err.message : 'Bukti pembayaran tidak dapat diproses.');
         } finally {
             setCompressing(false);
         }
@@ -329,7 +335,7 @@ export function useReportWizard({
             return;
         }
         if (!form.data.turnstile_token) {
-            setClientError('Selesaikan verifikasi keamanan Cloudflare Turnstile terlebih dahulu.');
+            setClientError('Selesaikan pemeriksaan keamanan sebelum mengirim laporan.');
             return;
         }
 
@@ -338,7 +344,7 @@ export function useReportWizard({
             if (error) { setStep(target); setClientError(error); return; }
         }
         if (parseNominalInput(form.data.slip_total_amount) !== totalNominal) {
-            setClientError('Jumlah rincian harus sama dengan nominal pada slip.');
+            setClientError('Jumlah rincian harus sama dengan nominal pada bukti pembayaran.');
             return;
         }
 

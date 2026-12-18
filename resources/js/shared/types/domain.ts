@@ -187,6 +187,13 @@ export interface QueueRowDto {
 }
 
 export interface InspectorReportDto extends QueueRowDto {
+    channel_snapshot: {
+        bank_name: string;
+        channel_type: string;
+        channel_name: string;
+        account_number: string;
+        account_holder: string;
+    } | null;
     academic_period: string;
     academic_period_code: string;
     degree: string;

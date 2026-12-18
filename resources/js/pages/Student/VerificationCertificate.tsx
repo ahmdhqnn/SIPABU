@@ -77,7 +77,7 @@ export default function VerificationCertificate({
                         <div className="flex flex-col justify-between gap-4 border-b border-neutral-200 pb-6 sm:flex-row sm:items-center">
                             <div className="space-y-2">
                                 <div className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-neutral-500">
-                                    Nomor Kode Lapor Terverifikasi
+                                    Kode Lapor
                                 </div>
                                 <div className="font-mono text-2xl font-bold text-neutral-950">
                                     {report.report_code}
@@ -91,7 +91,7 @@ export default function VerificationCertificate({
                             <div className="flex flex-col items-center self-start rounded-md border border-neutral-200 bg-white p-3 text-center sm:self-auto">
                                 <div dangerouslySetInnerHTML={{ __html: qrSvg }} />
                                 <span className="mt-1 font-mono text-[10px] font-medium text-neutral-500">
-                                    QR Keaslian Digital
+                                    Pindai untuk cek status
                                 </span>
                             </div>
                         </div>
@@ -124,7 +124,7 @@ export default function VerificationCertificate({
                             </div>
                             <div>
                                 <span className="font-mono text-[10px] uppercase tracking-wider text-neutral-500">
-                                    Kanal &amp; Referensi Transaksi
+                                    Metode, Bank Tujuan, dan Referensi
                                 </span>
                                 <div className="mt-0.5 font-mono font-semibold text-neutral-950">
                                     {report.channel_name} • {report.reference_number}
@@ -132,7 +132,7 @@ export default function VerificationCertificate({
                             </div>
                             <div>
                                 <span className="font-mono text-[10px] uppercase tracking-wider text-neutral-500">
-                                    Tanggal Transaksi Slip
+                                    Tanggal Pembayaran
                                 </span>
                                 <div className="mt-0.5 font-semibold text-neutral-950">
                                     {report.payment_date}
@@ -188,7 +188,7 @@ export default function VerificationCertificate({
                                             colSpan={2}
                                             className="font-semibold text-neutral-950"
                                         >
-                                            TOTAL PEMBAYARAN TERVERIFIKASI
+                                            TOTAL NOMINAL LAPORAN DISETUJUI
                                         </TableCell>
                                         <TableCell className="text-right font-mono text-base font-bold tabular-nums text-neutral-950">
                                             {formatCurrency(report.total_amount)}
@@ -201,8 +201,8 @@ export default function VerificationCertificate({
                         {/* Verification note */}
                         <div className="border-t border-neutral-200 pt-4 font-mono text-[11px] leading-relaxed text-neutral-500">
                             <div className="font-sans">
-                                Dokumen ini diterbitkan secara elektronik oleh SIPABU Universitas
-                                Sebelas April Sumedang. QR membuka pelacakan status; masukkan NIM / nomor PMB untuk melihat hasil terbaru.
+                                Dokumen ini dibuat oleh SIGAP Universitas Sebelas April berdasarkan laporan yang disetujui petugas.
+                                Pindai kode QR dan masukkan NIM atau nomor pendaftaran PMB untuk memeriksa status terbaru.
                             </div>
                         </div>
                     </CardContent>

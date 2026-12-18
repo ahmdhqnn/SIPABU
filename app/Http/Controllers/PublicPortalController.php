@@ -12,6 +12,7 @@ use App\Models\ReportLog;
 use App\Models\StudyProgram;
 use App\Services\QrCodeService;
 use App\Services\SlipStorageService;
+use App\Services\SubmissionConfiguration;
 use App\Services\TurnstileService;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
@@ -34,7 +35,7 @@ class PublicPortalController extends Controller
     public function home(): Response
     {
         return Inertia::render('Student/Home', [
-            'channels' => PaymentChannel::where('is_active', true)->whereIn('bank_name', ['Bank BJB', 'Bank BNI'])->whereIn('channel_type', ['teller', 'digi', 'atm', 'transfer'])->orderBy('bank_name')->orderBy('id')->get(),
+            'channels' => PaymentChannel::reportable()->orderBy('bank_name')->orderBy('id')->get(),
             'stats' => [
                 'activeQueue' => PaymentReport::whereIn('status', ['PENDING', 'REVISED'])->count(),
                 'verifiedTotal' => PaymentReport::where('status', 'VERIFIED')->count(),
@@ -67,7 +68,7 @@ class PublicPortalController extends Controller
         }
 
         $period = AcademicPeriod::current();
-        if (! $period || ! $period->is_open_for_submission) {
+        if (! $period || ! $period->is_open_for_submission || ! app(SubmissionConfiguration::class)->isReady()) {
             return back()->with('error', 'Pelaporan baru sedang ditutup oleh Bagian Keuangan. Anda tetap dapat memeriksa laporan sebelumnya.');
         }
         if (! $this->turnstileService->verify($validated['turnstile_token'], $request->ip())) {
@@ -78,8 +79,9 @@ class PublicPortalController extends Controller
         try {
             $storedFile = $this->storageService->store($request->file('slip_file'), $period->code);
             $report = DB::transaction(function () use ($validated, $period, $storedFile, $request) {
-                // Random codes also have a unique database constraint to protect concurrent submissions.
-                $reportCode = 'SPB-'.$period->code.'-'.strtoupper(bin2hex(random_bytes(5)));
+                $channel = PaymentChannel::reportable()->whereKey($validated['payment_channel_id'])->lockForUpdate()->firstOrFail();
+                // This tracking code is issued by the system; clients cannot choose it.
+                $reportCode = 'SIG-'.$period->code.'-'.strtoupper(bin2hex(random_bytes(5)));
                 $report = PaymentReport::create([
                     ...collect($validated)->only([
                         'submission_key', 'identifier_type', 'faculty_id', 'study_program_id',
@@ -88,6 +90,7 @@ class PublicPortalController extends Controller
                     ])->all(),
                     'report_code' => $reportCode,
                     'academic_period_id' => $period->id,
+                    'channel_snapshot' => $channel->reportSnapshot(),
                     'total_amount' => (int) $validated['slip_total_amount'],
                     'slip_file_path' => $storedFile['path'],
                     'slip_file_mime' => $storedFile['mime'],
@@ -128,7 +131,7 @@ class PublicPortalController extends Controller
         $this->grantAccess($request, $report);
 
         return redirect()->route('lapor.success', ['report_code' => $report->report_code])
-            ->with('success', 'Laporan diterima. Simpan kode lapor untuk memeriksa hasil verifikasi.');
+            ->with('success', 'Laporan diterima. SIGAP membuat Kode Lapor otomatis; simpan kode tersebut untuk memeriksa hasil verifikasi.');
     }
 
     public function reportSuccess(Request $request, string $reportCode): Response|RedirectResponse
@@ -192,6 +195,7 @@ class PublicPortalController extends Controller
                 $locked = PaymentReport::whereKey($report->id)->lockForUpdate()->firstOrFail();
                 abort_unless($locked->status === 'REJECTED', 409, 'Laporan ini sudah dikirim ulang atau diproses. Muat ulang status.');
                 abort_if($locked->revision_count >= PaymentReport::MAX_REVISIONS, 409, 'Batas tiga revisi tercapai. Hubungi Bagian Keuangan.');
+                $channel = PaymentChannel::reportable()->whereKey($validated['payment_channel_id'])->lockForUpdate()->firstOrFail();
                 // Keep the old slip and item snapshot for financial audit.
                 $before = $locked->toArray();
                 unset($before['submission_key']);
@@ -202,6 +206,7 @@ class PublicPortalController extends Controller
                         'payment_channel_id', 'payment_date', 'reference_number',
                     ])->all(),
                     'student_identifier' => $validated['corrected_identifier'] ?? $locked->student_identifier,
+                    'channel_snapshot' => $channel->reportSnapshot(),
                     'total_amount' => (int) $validated['slip_total_amount'],
                     ...($newFile ? [
                         'slip_file_path' => $newFile['path'], 'slip_file_mime' => $newFile['mime'],
@@ -271,7 +276,7 @@ class PublicPortalController extends Controller
         return [
             'faculties' => Faculty::where('is_active', true)->orderBy('id')->get(),
             'studyPrograms' => StudyProgram::where('is_active', true)->whereHas('faculty', fn ($q) => $q->where('is_active', true))->orderBy('faculty_id')->orderBy('id')->get(),
-            'channels' => PaymentChannel::where('is_active', true)->whereIn('bank_name', ['Bank BJB', 'Bank BNI'])->whereIn('channel_type', ['teller', 'digi', 'atm', 'transfer'])->orderBy('bank_name')->orderBy('id')->get(),
+            'channels' => PaymentChannel::reportable()->orderBy('bank_name')->orderBy('id')->get(),
             'paymentTypes' => PaymentType::with('faculties:id')->where('is_active', true)->orderBy('id')->get()->map(fn (PaymentType $type) => [
                 ...$type->only(['id', 'code', 'name', 'allow_registration_number', 'requires_notes', 'semester_rule', 'note_hint']),
                 'faculty_ids' => $type->faculties->pluck('id')->all(),
@@ -293,7 +298,7 @@ class PublicPortalController extends Controller
             'faculty_name' => $r->faculty?->name,
             'study_program' => $r->studyProgram?->name,
             'degree' => $r->studyProgram?->degree,
-            'channel_name' => $r->paymentChannel?->channel_name,
+            'channel_name' => $r->channel_snapshot['channel_name'] ?? $r->paymentChannel?->channel_name,
             'identifier_type' => $r->identifier_type,
             'student_identifier' => $r->student_identifier,
             'student_name' => $r->student_name,

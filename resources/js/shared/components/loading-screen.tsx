@@ -12,7 +12,7 @@ interface LoadingScreenProps {
 
 export function LoadingScreen({
     fullScreen = false,
-    label = 'Memuat layanan SIPABU...',
+    label = 'Memuat layanan SIGAP...',
     sublabel,
     progress,
     className,
@@ -163,7 +163,7 @@ export function NavigationProgress() {
                     <div className="rounded-md border border-border bg-card px-8 py-6">
                         <LoadingScreen
                             label="Memuat halaman..."
-                            sublabel="SIPABU UNSAP"
+                            sublabel="SIGAP UNSAP"
                             progress={progress}
                             className="py-0"
                         />

@@ -68,7 +68,7 @@ export const PRESET_LABELS: Record<string, string> = {
     ch_multi: 'Pembayaran Gabungan',
     ch_pmb: 'Slip Calon Mahasiswa Baru (PMB)',
     pkg_pmb: 'Paket PMB + PKKMB + Jaket',
-    pkg_upp: 'Paket UPP Semester',
+    pkg_upp: 'UPP Semester',
     pkg_multi: 'Paket UPP + Praktikum',
     pkg_fti: 'Slip SKS Khusus FTI',
     pkg_fikes: 'Profesi Ners & Angkat Sumpah (FIKES)',

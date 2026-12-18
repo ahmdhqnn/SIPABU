@@ -211,8 +211,17 @@ export function VerificationDecisionCard({
 
                     <div className="grid grid-cols-2 gap-3 rounded-lg border p-3 text-xs">
                         <div>
-                            <span className="text-muted-foreground">Kanal Pembayaran</span>
+                            <span className="text-muted-foreground">Tujuan yang dipilih pelapor</span>
                             <div className="mt-0.5 font-medium">{report.channel_name}</div>
+                            {report.channel_snapshot ? (
+                                <div className="mt-1 break-words text-muted-foreground">
+                                    {report.channel_snapshot.bank_name} · {report.channel_snapshot.account_number} · {report.channel_snapshot.account_holder}
+                                </div>
+                            ) : (
+                                <div className="mt-1 text-muted-foreground">
+                                    Rekening tujuan saat laporan dikirim belum tercatat dalam sistem. Cocokkan langsung dengan bukti transaksi dan mutasi bank.
+                                </div>
+                            )}
                         </div>
                         <div>
                             <span className="text-muted-foreground">Tanggal Bayar</span>

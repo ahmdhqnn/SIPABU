@@ -299,7 +299,7 @@ class DemoSeeder extends Seeder
 <text x="38" y="454" fill="#6F7380" font-family="sans-serif" font-size="12">Berita</text><text x="382" y="454" text-anchor="end" fill="#3A3D46" font-family="sans-serif" font-size="11.5">{$e(substr($itemsSummary, 0, 34))}</text>
 <rect x="38" y="484" width="344" height="64" rx="10" fill="#F4F7FC" stroke="#DBEAFE"/>
 <text x="54" y="510" fill="#005AA7" font-family="sans-serif" font-size="11" font-weight="700">RESI ELEKTRONIK SAH — BANK BJB</text>
-<text x="54" y="530" fill="#6F7380" font-family="monospace" font-size="10">PRIVATE STORAGE SIPABU UNSAP</text>
+<text x="54" y="530" fill="#6F7380" font-family="monospace" font-size="10">CONTOH BUKTI PEMBAYARAN</text>
 </g>{$glare}</svg>
 SVG;
         }
@@ -325,7 +325,7 @@ SVG;
 <text x="54" y="364" fill="#111" font-family="monospace" font-size="12.5">ADMIN     : Rp 0</text>
 <text x="54" y="394" fill="#444" font-family="monospace" font-size="11.5">========================================</text>
 <text x="210" y="432" text-anchor="middle" fill="#111" font-family="monospace" font-size="13" font-weight="700">STATUS: TRANSAKSI BERHASIL</text>
-<text x="210" y="464" text-anchor="middle" fill="#666" font-family="monospace" font-size="10.5">SIMPAN STRUK INI SEBAGAI BUKTI SAH</text>
+<text x="210" y="464" text-anchor="middle" fill="#666" font-family="monospace" font-size="10.5">CONTOH BUKTI TRANSAKSI</text>
 </g>{$glare}</svg>
 SVG;
         }

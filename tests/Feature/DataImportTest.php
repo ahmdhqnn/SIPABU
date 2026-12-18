@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Http\Middleware\HandleInertiaRequests;
 use App\Models\PaymentChannel;
 use App\Models\PaymentType;
 use App\Models\StudyProgram;
@@ -66,7 +67,7 @@ class DataImportTest extends TestCase
         $this->withHeaders([
             'X-Requested-With' => 'XMLHttpRequest',
             'X-Inertia' => 'true',
-            'X-Inertia-Version' => (new \App\Http\Middleware\HandleInertiaRequests)->version(request()) ?? '',
+            'X-Inertia-Version' => (new HandleInertiaRequests)->version(request()) ?? '',
         ])->get('/admin/master-data')->assertOk();
         $this->get('/admin/imports/faculties/template')->assertOk();
         $this->get('/admin/qr-poster/svg')->assertOk();

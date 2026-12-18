@@ -27,6 +27,7 @@ class SipabuFlowTest extends TestCase
         parent::setUp();
         Storage::fake('local');
         $this->seed(DemoSeeder::class);
+        PaymentChannel::query()->update(['account_number' => '0001234567', 'account_holder' => 'Rekening Pengujian']);
     }
 
     public function test_unsap_master_data_counts_and_faculty_pivot_rules(): void
@@ -49,7 +50,9 @@ class SipabuFlowTest extends TestCase
 
     public function test_public_pages_and_login_load_cleanly(): void
     {
-        $this->get('/')->assertOk();
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('SIGAP — Sistem Pelaporan Bukti Pembayaran UNSAP', false);
         $this->get('/lapor')->assertOk();
         $this->get('/cek-status')->assertOk();
         $this->get('/login')->assertOk();
@@ -98,6 +101,7 @@ class SipabuFlowTest extends TestCase
             'payment_channel_id' => $channel->id,
             'payment_date' => now()->format('Y-m-d'),
             'reference_number' => 'BJB-DIGI-TEST-9910',
+            'report_code' => 'KODE-BUATAN-PELAPOR',
             'turnstile_token' => 'local-development',
             'slip_file' => UploadedFile::fake()->image('slip.jpg', 800, 600),
             'items' => [
@@ -108,6 +112,10 @@ class SipabuFlowTest extends TestCase
 
         $report = PaymentReport::where('reference_number', 'BJB-DIGI-TEST-9910')->firstOrFail();
         $resp->assertRedirect(route('lapor.success', ['report_code' => $report->report_code]));
+        $periodCode = $report->academicPeriod()->value('code');
+        $codePattern = sprintf('/^SIG-%s-[A-F0-9]{10}$/', preg_quote($periodCode, '/'));
+        $this->assertMatchesRegularExpression($codePattern, $report->report_code);
+        $this->assertNotSame('KODE-BUATAN-PELAPOR', $report->report_code);
         $this->assertSame(3150000, $report->total_amount);
         $this->assertSame('PENDING', $report->status);
         $this->assertSame(2, $report->items()->count());
@@ -115,6 +123,7 @@ class SipabuFlowTest extends TestCase
 
         // 3. Verifier rejects report
         $verifier = User::where('email', 'rina@unsap.ac.id')->firstOrFail();
+        $this->actingAs($verifier)->post("/verifikasi/{$report->id}/lock")->assertRedirect();
         $this->actingAs($verifier)
             ->post("/verifikasi/{$report->id}/reject", ['rejection_reason' => 'Foto slip BJB buram/silau', 'revision_count' => 0])
             ->assertRedirect();
@@ -142,6 +151,7 @@ class SipabuFlowTest extends TestCase
         $this->assertSame(1, $report->revision_count);
 
         // 5. Verifier approves -> VERIFIED & public verification proof accessible
+        $this->actingAs($verifier)->post("/verifikasi/{$report->id}/lock")->assertRedirect();
         $this->actingAs($verifier)
             ->post("/verifikasi/{$report->id}/approve", ['bank_checked' => true, 'revision_count' => 1])
             ->assertRedirect();

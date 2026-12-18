@@ -60,7 +60,7 @@ export function ReportStepProof({
     const selectedChannel = channels.find(channel => String(channel.id) === data.payment_channel_id);
     return (
         <fieldset disabled={processing} className="min-w-0 space-y-5">
-            <p className="text-xs leading-relaxed text-muted-foreground">Transfer boleh dari bank mana pun ke rekening UNSAP di BJB atau BNI. Teller hanya BJB atau BNI. Berlaku untuk semua jenis pembayaran. Gunakan nomor rekening dan nama penerima dari informasi resmi kampus. Verifikasi dilakukan manual oleh petugas.</p>
+            <p className="text-xs leading-relaxed text-muted-foreground">Pilih metode dan bank tujuan sesuai bukti. Transfer dapat berasal dari bank mana pun ke rekening UNSAP di BJB atau BNI; setoran teller dilakukan melalui BJB atau BNI. Cocokkan rekening penerima dengan informasi resmi kampus.</p>
             <FormField
                 label="Metode Pembayaran dan Bank Tujuan"
                 htmlFor="payment-channel-id"
@@ -93,7 +93,7 @@ export function ReportStepProof({
 
             <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2">
                 <FormField
-                    label="Tanggal Pembayaran di Slip"
+                    label="Tanggal Pembayaran"
                     htmlFor="payment_date"
                     required
                     error={errors.payment_date}
@@ -108,10 +108,11 @@ export function ReportStepProof({
                 </FormField>
 
                 <FormField
-                    label="Nomor Referensi / Validasi Transaksi"
+                    label="Nomor Referensi / Validasi di Bukti Transaksi"
                     htmlFor="reference_number"
                     required
                     error={errors.reference_number}
+                    description="Salin nomor referensi atau validasi yang tercantum pada bukti transaksi. Kode Lapor diberikan setelah laporan terkirim."
                 >
                     <Input
                         id="reference_number"
@@ -137,7 +138,7 @@ export function ReportStepProof({
                         onClick={onOpenGuide}
                     >
                         <BookOpenCheck className="size-3.5" />
-                        <span>Lihat Contoh Slip yang Benar</span>
+                        <span>Lihat Contoh Bukti</span>
                     </Button>
                 </div>
 
@@ -201,8 +202,8 @@ export function ReportStepProof({
                 )}
             </div>
 
-            <FormField label="Nominal yang tertera pada slip (Rp)" htmlFor="slip-total" required error={errors.slip_total_amount}
-                description={`Jumlah rincian: ${formatCurrency(totalNominal)}. Ketik nominal dari slip untuk mencocokkannya.`}>
+            <FormField label="Nominal pada bukti pembayaran (Rp)" htmlFor="slip-total" required error={errors.slip_total_amount}
+                description={`Jumlah rincian: ${formatCurrency(totalNominal)}. Isi nominal yang tercantum pada bukti pembayaran.`}>
                 <Input id="slip-total" inputMode="numeric" value={data.slip_total_amount}
                     onChange={(e) => onChangeField('slip_total_amount', e.target.value.replace(/[^0-9]/g, ''))} />
             </FormField>

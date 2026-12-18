@@ -130,10 +130,10 @@ export function ReportStepIdentity({
             </div>
 
             <FormField
-                label="Nama Lengkap Mahasiswa"
+                label="Nama Lengkap"
                 htmlFor="student_name"
                 required
-                description="Tulis nama lengkap sesuai KTM / Ijazah / Kartu Pendaftaran PMB."
+                description="Tulis nama sesuai kartu mahasiswa atau dokumen pendaftaran PMB."
                 error={errors.student_name}
             >
                 <Input

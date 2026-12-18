@@ -53,7 +53,7 @@ export default function Users({ users }: UsersPageProps) {
                         <TableHeader className="bg-muted/40">
                             <TableRow>
                                 <TableHead>Nama Petugas</TableHead>
-                                <TableHead>Email Login</TableHead>
+                                <TableHead>Email Akun</TableHead>
                                 <TableHead>Peran</TableHead>
                                 <TableHead>Status Akun</TableHead>
                                 <TableHead className="text-right">Aksi Keamanan</TableHead>
@@ -91,7 +91,7 @@ export default function Users({ users }: UsersPageProps) {
                                                 }
                                             >
                                                 {staff.role === 'admin'
-                                                    ? 'Super Admin'
+                                                    ? 'Administrator'
                                                     : 'Staf Verifikator'}
                                             </Badge>
                                         </TableCell>
@@ -117,7 +117,7 @@ export default function Users({ users }: UsersPageProps) {
                                                     onClick={() => { passwordForm.reset(); passwordForm.clearErrors(); setResetUser(staff); }}
                                                 >
                                                     <KeyRound className="size-3.5" />
-                                                    <span>Reset Password</span>
+                                                    <span>Atur Ulang Kata Sandi</span>
                                                 </Button>
 
                                                 {!isSelf && (
@@ -156,8 +156,8 @@ export default function Users({ users }: UsersPageProps) {
 
                 <Dialog open={Boolean(resetUser)} onOpenChange={(open) => { if (!open) { setResetUser(null); passwordForm.reset(); } }}>
                     <DialogContent>
-                        <DialogHeader><DialogTitle>Ganti kata sandi {resetUser?.name}</DialogTitle>
-                            <DialogDescription>Sesi login akun ini akan dicabut. Sampaikan kata sandi baru kepada petugas melalui saluran pribadi.</DialogDescription></DialogHeader>
+                        <DialogHeader><DialogTitle>Atur Ulang Kata Sandi: {resetUser?.name}</DialogTitle>
+                            <DialogDescription>Sesi aktif akun ini akan diakhiri. Sampaikan kata sandi baru kepada petugas melalui saluran pribadi.</DialogDescription></DialogHeader>
                         <form className="space-y-4" onSubmit={(event) => {
                             event.preventDefault();
                             if (resetUser) passwordForm.post(`/admin/users/${resetUser.id}/reset-password`, {

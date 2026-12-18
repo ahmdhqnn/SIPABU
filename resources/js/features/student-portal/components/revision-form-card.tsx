@@ -70,7 +70,7 @@ export function RevisionFormCard({ report, faculties, studyPrograms, paymentType
                 form.post(`/revisi/${encodeURIComponent(report.report_code)}`, { forceFormData: true, onSuccess });
             }}>
                 <fieldset disabled={form.processing} className="min-w-0 space-y-4">
-                <p className="text-xs text-muted-foreground">Transfer boleh dari bank mana pun ke rekening UNSAP di BJB atau BNI. Teller hanya BJB atau BNI. Berlaku untuk semua jenis pembayaran. Gunakan nomor rekening dan nama penerima dari informasi resmi kampus. Verifikasi dilakukan manual oleh petugas. Kode lapor dan periode tetap sama. Perbaiki data sesuai alasan penolakan. Berkas sebelumnya disimpan untuk riwayat pemeriksaan.</p>
+                <p className="text-xs text-muted-foreground">Perbaiki data sesuai catatan petugas dan cocokkan kembali dengan bukti pembayaran. Kode Lapor dan periode tetap sama; data serta berkas sebelumnya tersimpan dalam riwayat laporan.</p>
                 {Object.values(form.errors).length > 0 && <p role="alert" className="text-xs text-destructive">{Object.values(form.errors)[0]}</p>}
                 <ReportStepIdentity data={{ ...form.data, student_identifier: form.data.corrected_identifier }}
                     errors={{ ...form.errors, student_identifier: form.errors.corrected_identifier }} faculties={faculties}
@@ -85,9 +85,9 @@ export function RevisionFormCard({ report, faculties, studyPrograms, paymentType
                     onAddItem={() => { if (form.data.items.length < 24) form.setData('items', [...form.data.items, { payment_type_id: '', amount: '', notes: '' }]); }}
                     onRemoveItem={(index) => { if (form.data.items.length > 1) form.setData('items', form.data.items.filter((_, i) => i !== index)); }}
                     onUpdateItem={(index, patch) => form.setData('items', form.data.items.map((item, i) => i === index ? { ...item, ...patch } : item))} />
-                <FormField label="Kanal pembayaran" htmlFor="revision-channel" required error={form.errors.payment_channel_id}>
+                <FormField label="Metode Pembayaran dan Bank Tujuan" htmlFor="revision-channel" required error={form.errors.payment_channel_id}>
                     <Select disabled={form.processing} value={form.data.payment_channel_id} onValueChange={(id) => form.setData('payment_channel_id', id)}>
-                        <SelectTrigger id="revision-channel"><SelectValue placeholder="Pilih kanal" /></SelectTrigger>
+                        <SelectTrigger id="revision-channel"><SelectValue placeholder="Pilih metode dan bank tujuan" /></SelectTrigger>
                         <SelectContent>{channels.map((channel) => <SelectItem key={channel.id} value={String(channel.id)}>{channel.channel_name}</SelectItem>)}</SelectContent>
                     </Select>
                 </FormField>
@@ -99,10 +99,10 @@ export function RevisionFormCard({ report, faculties, studyPrograms, paymentType
                         <DatePicker id="revision-date"  value={form.data.payment_date} onChange={(value) => form.setData('payment_date', value)} required />
                     </FormField>
                 </div>
-                <FormField label="Nominal pada slip (Rp)" required error={form.errors.slip_total_amount} htmlFor="revision-total">
+                <FormField label="Nominal pada bukti pembayaran (Rp)" required error={form.errors.slip_total_amount} htmlFor="revision-total">
                     <Input id="revision-total" inputMode="numeric" value={form.data.slip_total_amount} onChange={(e) => form.setData('slip_total_amount', e.target.value.replace(/[^0-9]/g, ''))} required />
                 </FormField>
-                <FormField label="Ganti foto / PDF slip" htmlFor="revision-file" error={fileError || form.errors.slip_file}
+                <FormField label="Ganti bukti pembayaran" htmlFor="revision-file" error={fileError || form.errors.slip_file}
                     description="JPG, PNG, atau PDF maksimal 2 MB. Kosongkan jika bukti sebelumnya sudah jelas dan benar.">
                     <Input id="revision-file" type="file" accept="image/jpeg,image/png,application/pdf" disabled={compressing} onChange={(e) => void handleFileChange(e.target.files?.[0])} />
                     {fileLabel && <p className="text-xs text-muted-foreground">{fileLabel}</p>}

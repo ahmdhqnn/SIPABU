@@ -91,7 +91,7 @@ export function SlipViewerPanel({ report }: SlipViewerPanelProps) {
                         )}
                         {isPdf && (
                             <span className="px-2 text-xs font-medium text-muted-foreground">
-                                Dokumen PDF Resmi
+                                Bukti pembayaran (PDF)
                             </span>
                         )}
                     </div>

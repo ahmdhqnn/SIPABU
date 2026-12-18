@@ -57,7 +57,7 @@ class RekapPerSlipSheet extends TextSafeValueBinder implements Export, FromArray
             $idx + 1,
             $r->report_code,
             $r->payment_date?->format('Y-m-d') ?? '-',
-            $r->paymentChannel?->channel_name ?? '-',
+            $r->channel_snapshot['channel_name'] ?? $r->paymentChannel?->channel_name ?? '-',
             $r->reference_number,
             $r->student_identifier,
             $r->student_name,

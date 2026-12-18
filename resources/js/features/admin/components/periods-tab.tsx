@@ -76,7 +76,7 @@ export function PeriodsTab({ periods }: PeriodsTabProps) {
                             Periode Akademik dan Pelaporan
                         </CardTitle>
                         <CardDescription className="text-xs">
-                            Atur periode aktif dan ketersediaan pengiriman laporan pembayaran mahasiswa.
+                            Aktifkan periode yang sesuai, lalu buka pelaporan setelah data pembayaran lengkap. Periode baru dan periode yang baru diaktifkan tetap ditutup. Jika data wajib menjadi tidak lengkap, penerimaan berhenti sampai diperbaiki.
                         </CardDescription>
                     </div>
                     <Button type="button" size="sm" onClick={() => setDialogOpen(true)}>
@@ -135,7 +135,8 @@ export function PeriodsTab({ periods }: PeriodsTabProps) {
                                         <div className="flex items-center gap-2.5">
                                             <Switch
                                                 aria-label={`Buka pelaporan ${period.name}`}
-                                                checked={period.is_open_for_submission}
+                                                checked={period.is_active && period.is_open_for_submission}
+                                                disabled={!period.is_active}
                                                 onCheckedChange={() =>
                                                     router.post(
                                                         `/admin/periods/${period.id}/toggle-submission`,
@@ -146,12 +147,12 @@ export function PeriodsTab({ periods }: PeriodsTabProps) {
                                             />
                                             <span
                                                 className={
-                                                    period.is_open_for_submission
+                                                    period.is_active && period.is_open_for_submission
                                                         ? 'text-xs font-medium text-foreground'
                                                         : 'text-xs font-medium text-destructive'
                                                 }
                                             >
-                                                {period.is_open_for_submission
+                                                {period.is_active && period.is_open_for_submission
                                                     ? 'Dibuka'
                                                     : 'Ditutup'}
                                             </span>

@@ -38,9 +38,9 @@ interface ReportFormPageProps {
 }
 
 const STEPS: Array<{ step: 1 | 2 | 3; title: string; subtitle: string }> = [
-    { step: 1, title: 'Identitas Mahasiswa', subtitle: 'Fakultas, Prodi, NIM / PMB' },
+    { step: 1, title: 'Identitas', subtitle: 'Fakultas, program studi, dan nomor identitas' },
     { step: 2, title: 'Rincian Pembayaran', subtitle: 'Satu atau beberapa jenis pembayaran' },
-    { step: 3, title: 'Bukti Pembayaran', subtitle: 'Nomor referensi & unggah berkas' },
+    { step: 3, title: 'Bukti Pembayaran', subtitle: 'Metode, referensi, dan berkas bukti' },
 ];
 
 export default function ReportForm({
@@ -77,13 +77,15 @@ export default function ReportForm({
                     !isOpen ? (
                         <EmptyState
                             icon={Lock}
-                            title="Pelaporan Pembayaran Sedang Ditutup Sementara"
-                            description={`Bagian Keuangan UNSAP sedang menutup penerimaan laporan baru untuk periode ${activePeriod?.name ?? 'saat ini'}. Anda tetap dapat melacak status laporan yang sudah dikirim.`}
+                            title="Pelaporan Belum Dibuka"
+                            description={activePeriod
+                                ? `Penerimaan laporan untuk periode ${activePeriod.name} sedang ditutup. Anda tetap dapat memeriksa status laporan sebelumnya.`
+                                : 'Belum ada periode pelaporan yang aktif. Anda tetap dapat memeriksa status laporan sebelumnya.'}
                             action={
                                 <Button asChild>
                                     <Link href="/cek-status">
                                         <SearchCheck className="size-4" />
-                                        <span>Buka Halaman Cek Status</span>
+                                        <span>Cek Status Laporan</span>
                                     </Link>
                                 </Button>
                             }
@@ -92,7 +94,7 @@ export default function ReportForm({
                         <div className="space-y-8">
                             <PageHeader
                                 title="Formulir Pelaporan Bukti Pembayaran"
-                                description="Lengkapi data sesuai slip pembayaran untuk mendapatkan Kode Lapor unik."
+                                description="Isi data sesuai bukti transaksi. Setelah laporan terkirim, simpan Kode Lapor untuk memeriksa hasil pemeriksaan."
                                 badge={
                                     <Badge
                                         variant="outline"
@@ -267,7 +269,7 @@ export default function ReportForm({
                                             </span>
                                         </div>
                                         <div className="flex justify-between gap-2">
-                                            <span className="text-muted-foreground">Prodi</span>
+                                            <span className="text-muted-foreground">Program Studi</span>
                                             <span className="max-w-[180px] truncate font-medium">
                                                 {selectedProdi?.name ?? '—'}
                                             </span>
@@ -281,7 +283,7 @@ export default function ReportForm({
                                             </span>
                                         </div>
                                         <div className="flex justify-between gap-2">
-                                            <span className="text-muted-foreground">Metode & Bank Tujuan</span>
+                                            <span className="text-muted-foreground">Metode dan Bank Tujuan</span>
                                             <span className="max-w-[180px] truncate font-medium">
                                                 {selectedChannel?.channel_name ?? '—'}
                                             </span>
@@ -292,7 +294,7 @@ export default function ReportForm({
 
                                     <div className="space-y-2 text-xs">
                                         <div className="font-mono text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
-                                            Rincian Item ({wizard.form.data.items.length})
+                                            Rincian Pembayaran ({wizard.form.data.items.length})
                                         </div>
                                         {wizard.form.data.items.map((it, idx) => {
                                             const pt = paymentTypes.find(
@@ -305,7 +307,7 @@ export default function ReportForm({
                                                     className="flex items-center justify-between gap-2"
                                                 >
                                                     <span className="truncate text-muted-foreground">
-                                                        {pt?.name ?? `Item #${idx + 1}`}
+                                                        {pt?.name ?? `Rincian ${idx + 1}`}
                                                     </span>
                                                     <span className="font-mono font-medium tabular-nums">
                                                         {amt > 0 ? formatCurrency(amt) : 'Rp 0'}
@@ -318,7 +320,7 @@ export default function ReportForm({
                                     <div className="ambient-yellow-subtle border-y border-border px-3 py-3.5">
                                         <div className="flex flex-wrap items-baseline justify-between gap-2">
                                             <span className="text-xs font-medium text-muted-foreground">
-                                                Total Slip
+                                                Total Dilaporkan
                                             </span>
                                             <span className="font-mono text-base font-bold tabular-nums text-foreground">
                                                 {formatCurrency(wizard.totalNominal)}

@@ -67,7 +67,7 @@ export function ReportStepItems({
                             <div className="flex items-center justify-between">
                                 <div className="flex min-w-0 flex-wrap items-center gap-2">
                                     <Badge variant="secondary" className="font-mono text-xs">
-                                        ITEM #{idx + 1}
+                                        RINCIAN {idx + 1}
                                     </Badge>
                                     {selectedPt?.requires_notes && (
                                         <Badge variant="outline" className="text-[11px]">
@@ -116,7 +116,7 @@ export function ReportStepItems({
                                 </FormField>
 
                                 <FormField
-                                    label="Nominal Item (Rp)"
+                                    label="Nominal Pembayaran (Rp)"
                                     htmlFor={`item-amount-${idx}`}
                                     required
                                     error={amountError}
@@ -142,8 +142,8 @@ export function ReportStepItems({
                                 description={
                                     selectedPt?.note_hint ??
                                     (selectedPt?.requires_notes
-                                        ? 'Wajib menjelaskan rincian pembayaran Dana Tambahan.'
-                                        : 'Opsional — misal semester, jumlah SKS, atau keterangan tambahan.')
+                                        ? 'Jelaskan jenis biaya atau keperluan pembayaran ini.'
+                                        : 'Isi jika ada keterangan yang membantu pemeriksaan pembayaran.')
                                 }
                             >
                                 <Input
@@ -152,10 +152,10 @@ export function ReportStepItems({
                                     onChange={(e) => onUpdateItem(idx, { notes: e.target.value })}
                                     placeholder={
                                         selectedPt?.requires_notes
-                                            ? 'Wajib diisi: jelaskan rincian Dana Tambahan...'
+                                            ? 'Jelaskan rincian pembayaran'
                                             : selectedPt?.code === 'SKS_FTI'
-                                              ? 'Opsional: jumlah SKS (contoh: 4 SKS)'
-                                              : 'Keterangan opsional...'
+                                              ? 'Contoh: 4 SKS'
+                                              : 'Keterangan tambahan'
                                     }
                                 />
                             </FormField>
@@ -178,7 +178,7 @@ export function ReportStepItems({
             <div className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center border-y border-border bg-yellow-muted/35 px-4 py-3.5">
                 <div>
                     <div className="text-xs font-medium text-foreground">
-                        Total Nominal Slip ({items.length} item)
+                        Total Rincian Pembayaran ({items.length})
                     </div>
                     <div className="text-[11px] text-muted-foreground">
                         Pastikan angka ini sama persis dengan nominal yang tertera di bukti pembayaran

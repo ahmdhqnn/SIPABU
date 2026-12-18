@@ -134,8 +134,8 @@ class VerificationController extends Controller
             if (! in_array($r->status, ['PENDING', 'REVISED'], true)) {
                 return 'Laporan ini sudah diproses sebelumnya.';
             }
-            if ($r->isLockActive() && $r->locked_by !== $user->id) {
-                return 'Laporan sedang diperiksa petugas lain. Tunggu hingga kunci dilepas atau kedaluwarsa.';
+            if (! $r->isLockActive() || $r->locked_by !== $user->id) {
+                return 'Kunci pemeriksaan tidak aktif atau dimiliki petugas lain. Buka kembali laporan sebelum memutuskan.';
             }
 
             $prev = $r->status;
@@ -167,7 +167,7 @@ class VerificationController extends Controller
             return back()->with('error', $error);
         }
 
-        return back()->with('success', "Laporan {$report->report_code} disetujui (VERIFIED).");
+        return back()->with('success', "Laporan {$report->report_code} disetujui dan berstatus Terverifikasi.");
     }
 
     public function reject(Request $request, PaymentReport $report): RedirectResponse
@@ -176,7 +176,7 @@ class VerificationController extends Controller
             'rejection_reason' => ['required', 'string', 'min:5', 'max:1000'],
             'revision_count' => ['required', 'integer', 'min:0'],
         ], [
-            'rejection_reason.required' => 'Alasan penolakan wajib diisi agar mahasiswa dapat memperbaiki slip.',
+            'rejection_reason.required' => 'Jelaskan bagian yang perlu diperbaiki agar mahasiswa dapat memperbarui laporannya.',
         ]);
 
         $user = $request->user();
@@ -189,8 +189,8 @@ class VerificationController extends Controller
             if (! in_array($r->status, ['PENDING', 'REVISED'], true)) {
                 return 'Laporan ini sudah diproses sebelumnya.';
             }
-            if ($r->isLockActive() && $r->locked_by !== $user->id) {
-                return 'Tiket sedang dikunci oleh petugas lain.';
+            if (! $r->isLockActive() || $r->locked_by !== $user->id) {
+                return 'Kunci pemeriksaan tidak aktif atau dimiliki petugas lain. Buka kembali laporan sebelum memutuskan.';
             }
 
             $prev = $r->status;
@@ -222,7 +222,7 @@ class VerificationController extends Controller
             return back()->with('error', $error);
         }
 
-        return back()->with('warning', "Laporan {$report->report_code} ditolak (REJECTED). Mahasiswa dapat merevisi mandiri.");
+        return back()->with('warning', "Laporan {$report->report_code} memerlukan perbaikan. Mahasiswa dapat memperbaruinya melalui Cek Status.");
     }
 
     public function overrideStatus(Request $request, PaymentReport $report): RedirectResponse
@@ -238,12 +238,12 @@ class VerificationController extends Controller
         $error = DB::transaction(function () use ($report, $validated, $user, $request) {
             $r = PaymentReport::whereKey($report->id)->lockForUpdate()->firstOrFail();
             if ($r->status !== 'VERIFIED') {
-                return 'Override hanya berlaku untuk laporan berstatus VERIFIED.';
+                return 'Pembatalan persetujuan hanya berlaku untuk laporan berstatus Terverifikasi.';
             }
 
             $r->update([
                 'status' => 'REJECTED',
-                'rejection_reason' => '[OVERRIDE ADMIN] '.trim($validated['reason']),
+                'rejection_reason' => 'Persetujuan dibatalkan: '.trim($validated['reason']),
                 'verified_by' => $user->id,
                 'verified_at' => now(),
                 'locked_by' => null,
@@ -269,7 +269,7 @@ class VerificationController extends Controller
             return back()->with('error', $error);
         }
 
-        return back()->with('warning', "Status {$report->report_code} di-override ke REJECTED & tercatat permanen di Audit Trail.");
+        return back()->with('warning', "Persetujuan laporan {$report->report_code} dibatalkan. Statusnya kini Perlu Perbaikan dan perubahan tercatat di riwayat aktivitas.");
     }
 
     /**
@@ -288,7 +288,7 @@ class VerificationController extends Controller
             $mime = $before['slip_file_mime'];
         }
         if (! $this->storageService->exists($path)) {
-            abort(404, 'Berkas slip tidak ditemukan di Private Storage.');
+            abort(404, 'Bukti pembayaran tidak ditemukan. Hubungi pengelola aplikasi.');
         }
 
         return response()->file($this->storageService->absolutePath($path), [
@@ -309,7 +309,7 @@ class VerificationController extends Controller
         abort_if((clone $query)->count() > 2000, 422, 'Ekspor dibatasi 2.000 slip per berkas. Persempit rentang tanggal atau filter terlebih dahulu.');
         $reports = $query->get();
         $period = AcademicPeriod::current();
-        $filename = sprintf('SIPABU_UNSAP_Rekap_%s_%s.xlsx', $period?->code ?? '20261', now()->format('Y-m-d'));
+        $filename = sprintf('SIGAP_UNSAP_Rekap_%s_%s.xlsx', $period?->code ?? 'SEMUA_PERIODE', now()->format('Y-m-d'));
 
         return Excel::download(new SipabuMultiSheetExport($reports), $filename);
     }
@@ -421,7 +421,7 @@ class VerificationController extends Controller
             'identifier_type' => $r->identifier_type,
             'faculty_code' => $r->faculty?->code,
             'study_program' => $r->studyProgram?->name,
-            'channel_name' => $r->paymentChannel?->channel_name,
+            'channel_name' => $r->channel_snapshot['channel_name'] ?? $r->paymentChannel?->channel_name,
             'reference_number' => $r->reference_number,
             'payment_date' => $r->payment_date?->format('Y-m-d'),
             'total_amount' => (int) $r->total_amount,
@@ -448,6 +448,7 @@ class VerificationController extends Controller
             ...$this->serializeQueueRow($r, $currentUserId),
             'academic_period' => $r->academicPeriod?->name,
             'academic_period_code' => $r->academicPeriod?->code,
+            'channel_snapshot' => $r->channel_snapshot,
             'degree' => $r->studyProgram?->degree,
             'student_contact' => $r->student_contact,
             'slip_file_mime' => $r->slip_file_mime,

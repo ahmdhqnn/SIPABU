@@ -106,7 +106,7 @@ export default function Dashboard({
                         indexLabel="01"
                         title="Laporan Hari Ini"
                         value={metrics.todayCount}
-                        description={`Total arsip: ${metrics.totalReports} slip`}
+                        description={`Total laporan: ${metrics.totalReports}`}
                         icon={FileCheck2}
                         trendTone="primary"
                         className="border-b border-border lg:border-b-0"
@@ -133,7 +133,7 @@ export default function Dashboard({
                         indexLabel="04"
                         title="Nominal Terverifikasi"
                         value={formatCurrency(metrics.verifiedAmount)}
-                        description="Siap rekonsiliasi mutasi rekening penerima"
+                        description="Jumlah dari laporan yang disetujui petugas"
                         icon={Wallet}
                         trendTone="primary"
                         className="border-border sm:border-l"
@@ -176,7 +176,7 @@ export default function Dashboard({
                             <TableHeader className="bg-muted/40">
                                 <TableRow>
                                     <TableHead>Kode Lapor</TableHead>
-                                    <TableHead>Mahasiswa &amp; Prodi</TableHead>
+                                    <TableHead>Mahasiswa dan Program Studi</TableHead>
                                     <TableHead className="text-right">Nominal</TableHead>
                                     <TableHead>Status</TableHead>
                                     <TableHead className="text-right">Aksi</TableHead>
@@ -189,7 +189,7 @@ export default function Dashboard({
                                             colSpan={5}
                                             className="h-24 text-center text-xs text-muted-foreground"
                                         >
-                                            Seluruh antrean pembayaran telah selesai diverifikasi.
+                                            Tidak ada laporan yang menunggu pemeriksaan.
                                         </TableCell>
                                     </TableRow>
                                 ) : (

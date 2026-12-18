@@ -27,14 +27,13 @@ export default function Login() {
 
     return (
         <>
-            <Head title="Login Petugas Keuangan" />
+            <Head title="Masuk Petugas Keuangan" />
             <AuthLayout>
                 <Card className="border-border bg-background/95">
                     <CardHeader className="text-center">
                         <CardTitle className="text-xl">Masuk Administrasi Keuangan</CardTitle>
                         <CardDescription>
-                            Gunakan akun resmi Bagian Keuangan UNSAP untuk memverifikasi antrean slip
-                            rekening penerima BJB atau BNI.
+                            Gunakan akun petugas Bagian Keuangan UNSAP untuk memeriksa laporan pembayaran.
                         </CardDescription>
                     </CardHeader>
 
@@ -42,7 +41,7 @@ export default function Login() {
                         <form onSubmit={handleSubmit} className="space-y-4">
 <fieldset disabled={form.processing} className="min-w-0 space-y-4">
                             <FormField
-                                label="Email Institusi"
+                                label="Email Akun"
                                 htmlFor="email"
                                 required
                                 error={form.errors.email}

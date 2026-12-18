@@ -28,7 +28,7 @@ export function ChannelsTab({ channels }: ChannelsTabProps) {
             <CardHeader className="border-b">
                 <CardTitle className="text-base">Rekening dan Metode Pembayaran</CardTitle>
                 <CardDescription className="text-xs">
-                    Kelola rekening penerima dan metode pembayaran. Pastikan nomor rekening serta nama pemilik sesuai informasi resmi universitas.
+                    Kelola rekening penerima dan metode pembayaran. Kanal aktif baru tersedia untuk mahasiswa setelah nomor dan pemilik rekening diisi dari informasi resmi universitas.
                 </CardDescription>
             </CardHeader>
             <CardContent className="p-0">
@@ -47,7 +47,7 @@ export function ChannelsTab({ channels }: ChannelsTabProps) {
                                 <TableCell className="font-semibold">
                                     {ch.bank_name ?? '—'}
                                 </TableCell>
-                                <TableCell className="font-medium">{ch.channel_name}</TableCell>
+                                <TableCell className="font-medium">{ch.channel_name}{ch.is_active && (!ch.account_number || !ch.account_holder) && <p className="mt-1 text-xs font-normal text-destructive">Belum siap digunakan</p>}</TableCell>
                                 <TableCell className="text-xs text-muted-foreground">
                                     <p className="font-medium text-foreground">{ch.account_number || 'Belum diatur'}</p>
                                     <p className="mt-1">{ch.account_holder || 'Lengkapi rekening penerima'}</p>

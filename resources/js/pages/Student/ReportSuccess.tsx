@@ -36,11 +36,11 @@ export default function ReportSuccess({ report, qrSvg }: ReportSuccessPageProps)
                                     </div>
                                     <div>
                                         <CardTitle className="text-lg">
-                                            Kartu Bukti Lapor Digital
+                                            Bukti Penerimaan Laporan
                                         </CardTitle>
                                         <CardDescription className="text-xs">
-                                            Laporan pembayaran Anda telah masuk antrean verifikasi
-                                            Bagian Keuangan UNSAP
+                                            Laporan pembayaran telah diterima. Periksa status terbaru
+                                            menggunakan Kode Lapor.
                                         </CardDescription>
                                     </div>
                                 </div>
@@ -53,7 +53,7 @@ export default function ReportSuccess({ report, qrSvg }: ReportSuccessPageProps)
                             <div className="flex flex-col items-center justify-between gap-4 rounded-md border border-border bg-muted/20 p-5 sm:flex-row">
                                 <div className="space-y-2 text-center sm:text-left">
                                     <div className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
-                                        Kode Lapor Unik (Simpan untuk Cek Status)
+                                        Kode Lapor · Simpan untuk Cek Status
                                     </div>
                                     <div className="font-mono text-2xl font-bold tracking-tight text-foreground">
                                         {report.report_code}
@@ -69,7 +69,7 @@ export default function ReportSuccess({ report, qrSvg }: ReportSuccessPageProps)
                                 <div className="flex flex-col items-center rounded-md border border-border bg-white p-2.5">
                                     <div dangerouslySetInnerHTML={{ __html: qrSvg }} />
                                     <span className="mt-1 font-mono text-[10px] font-medium text-neutral-500">
-                                        Pindai Lacak Cepat
+                                        Pindai untuk cek status
                                     </span>
                                 </div>
                             </div>
@@ -96,7 +96,7 @@ export default function ReportSuccess({ report, qrSvg }: ReportSuccessPageProps)
                                 </div>
                                 <div className="rounded-md border border-border p-3">
                                     <div className="text-xs text-muted-foreground">
-                                        Kanal &amp; Nomor Referensi Transaksi
+                                        Metode, Bank Tujuan, dan Referensi
                                     </div>
                                     <div className="mt-0.5 font-medium">{report.channel_name}</div>
                                     <div className="font-mono text-xs text-muted-foreground">
@@ -105,11 +105,11 @@ export default function ReportSuccess({ report, qrSvg }: ReportSuccessPageProps)
                                 </div>
                                 <div className="rounded-md border border-border p-3">
                                     <div className="text-xs text-muted-foreground">
-                                        Tanggal Bayar &amp; Arsip Slip
+                                        Tanggal Pembayaran dan Bukti
                                     </div>
                                     <div className="mt-0.5 font-medium">{report.payment_date}</div>
                                     <div className="text-xs text-muted-foreground">
-                                        Private Storage ({report.slip_file_size_kb} KB)
+                                        Bukti tersimpan ({report.slip_file_size_kb} KB)
                                     </div>
                                 </div>
                             </div>
@@ -117,7 +117,7 @@ export default function ReportSuccess({ report, qrSvg }: ReportSuccessPageProps)
                             {/* Itemized Breakdown */}
                             <div className="space-y-2.5">
                                 <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                                    Rincian Item Pembayaran ({report.items.length})
+                                    Rincian Pembayaran ({report.items.length})
                                 </div>
                                 <div className="overflow-hidden rounded-md border border-border divide-y">
                                     {report.items.map((item) => (
@@ -156,7 +156,7 @@ export default function ReportSuccess({ report, qrSvg }: ReportSuccessPageProps)
                             <Button variant="outline" asChild>
                                 <Link href="/lapor">
                                     <FilePlus2 className="size-4" />
-                                    <span>Lapor Slip Lain</span>
+                                    <span>Lapor Pembayaran Lain</span>
                                 </Link>
                             </Button>
                             <div className="flex flex-wrap gap-2">

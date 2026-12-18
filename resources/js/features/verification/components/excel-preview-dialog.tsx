@@ -36,10 +36,11 @@ interface ExcelPreviewDialogProps {
 }
 
 const SHEET_DESCRIPTIONS: Record<number, string> = {
-    0: 'Sheet 1 (Rekap_Per_Slip) — 1 baris merepresentasikan 1 transaksi/bukti pembayaran untuk rekonsiliasi mutasi rekening koran.',
-    1: 'Sheet 2 (Rincian_Per_Item) — 1 baris merepresentasikan 1 pos biaya untuk input rekap SIAKAD & pembukuan anggaran.',
-    2: 'Sheet 3 (Ringkasan_Summary) — Tabel agregat otomatis berdasarkan 24 Jenis Pembayaran dan 6 Fakultas UNSAP untuk laporan pimpinan.',
+    0: 'Satu baris per laporan pembayaran. Cocokkan dengan mutasi rekening tujuan sebelum digunakan untuk pembukuan.',
+    1: 'Satu baris per rincian jenis pembayaran dalam laporan. Gunakan untuk pemeriksaan dan rekap biaya.',
+    2: 'Ringkasan nominal laporan menurut jenis pembayaran dan fakultas sesuai filter yang dipilih.',
 };
+const SHEET_LABELS = ['Rekap Laporan', 'Rincian Pembayaran', 'Ringkasan'] as const;
 
 export function ExcelPreviewDialog({
     open,
@@ -94,7 +95,7 @@ export function ExcelPreviewDialog({
             <DialogContent className="sm:max-w-5xl max-h-[90vh] flex flex-col">
                 <DialogHeader>
                     <div className="flex flex-wrap items-center gap-2">
-                        <DialogTitle>Pratinjau Unduh Excel 3-Sheet (.xlsx)</DialogTitle>
+                        <DialogTitle>Pratinjau Rekap Excel</DialogTitle>
                         <Badge variant="secondary">{count} slip terfilter · {previewCount} dalam pratinjau</Badge>
                     </div>
                     <DialogDescription>
@@ -105,8 +106,8 @@ export function ExcelPreviewDialog({
                 <div className="flex-1 overflow-hidden py-1">
                     {loading ? (
                         <LoadingScreen
-                            label="Menyiapkan pratinjau 3 sheet rekonsiliasi..."
-                            sublabel="REKAP SLIP • RINCIAN ITEM • SUMMARY"
+                            label="Menyiapkan pratinjau rekap..."
+                            sublabel="LAPORAN • RINCIAN • RINGKASAN"
                             className="h-60"
                         />
                     ) : error ? (<p role="alert" className="p-4 text-sm text-destructive">{error}</p>) : sheets.length > 0 ? (
@@ -114,7 +115,7 @@ export function ExcelPreviewDialog({
                             <TabsList className="w-full justify-start overflow-x-auto sm:w-fit">
                                 {sheets.map((sheet, idx) => (
                                     <TabsTrigger key={sheet.name} value={String(idx)}>
-                                        <span>{sheet.name}</span>
+                                        <span>{SHEET_LABELS[idx] ?? sheet.name}</span>
                                         <Badge variant="outline" className="ml-1 px-1.5 py-0 text-[10px]">
                                             {sheet.rows.length}
                                         </Badge>
@@ -194,7 +195,7 @@ export function ExcelPreviewDialog({
                     </Button>
                     <Button type="button" onClick={handleDownload}>
                         <Download className="size-4" />
-                        <span>Unduh Workbook .xlsx (3 Sheet)</span>
+                        <span>Unduh Excel (.xlsx)</span>
                     </Button>
                 </DialogFooter>
             </DialogContent>

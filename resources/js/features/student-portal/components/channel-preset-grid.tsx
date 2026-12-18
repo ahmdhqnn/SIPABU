@@ -59,7 +59,7 @@ const CHANNEL_ITEMS: PresetCardItem[] = [
     {
         id: 'ch_multi',
         title: 'Pembayaran Gabungan',
-        description: 'Satu bukti pembayaran untuk membayar dua atau lebih pos biaya sekaligus tanpa duplikasi.',
+        description: 'Laporkan beberapa jenis pembayaran yang tercantum dalam satu bukti transaksi.',
         badge: 'Gabungan',
         icon: Layers,
     },
@@ -75,44 +75,44 @@ const CHANNEL_ITEMS: PresetCardItem[] = [
 const PACKAGE_ITEMS: PresetCardItem[] = [
     {
         id: 'pkg_upp',
-        title: 'UPP Semester Aktif',
-        description: 'Pembayaran Uang Pokok Pendidikan (UPP Ganjil / Genap) untuk seluruh fakultas.',
+        title: 'UPP Semester',
+        description: 'Mulai laporan UPP sesuai periode ganjil atau genap yang aktif. Periksa kembali pilihan jenis pembayaran.',
         badge: 'Semua Fakultas',
         icon: BookOpen,
     },
     {
         id: 'pkg_multi',
         title: 'Paket UPP + Praktikum',
-        description: 'Template dua baris item otomatis untuk pembayaran UPP digabung biaya Praktikum.',
+        description: 'Contoh rincian UPP dan praktikum dalam satu laporan. Periksa kembali jenis biaya yang dipilih.',
         badge: 'Gabungan',
         icon: Layers,
     },
     {
         id: 'pkg_pmb',
         title: 'Paket PMB + PKKMB + Jaket',
-        description: 'Template tiga pos biaya awal bagi Calon Mahasiswa Baru dalam satu slip setoran.',
+        description: 'Contoh rincian PMB, PKKMB, dan jaket dalam satu laporan. Sesuaikan dengan bukti pembayaran.',
         badge: 'Maba / PMB',
         icon: GraduationCap,
     },
     {
         id: 'pkg_fti',
         title: 'SKS Khusus Mahasiswa FTI',
-        description: 'Pos pembayaran SKS khusus Fakultas Teknologi Informasi (MI, SI, Informatika).',
+        description: 'Contoh laporan biaya SKS untuk mahasiswa Fakultas Teknologi Informasi.',
         badge: 'Khusus FTI',
         icon: Code2,
     },
     {
         id: 'pkg_fikes',
         title: 'Profesi Ners & Angkat Sumpah',
-        description: 'Pos biaya terproteksi khusus mahasiswa Fakultas Ilmu Kesehatan (FIKES).',
+        description: 'Contoh pilihan biaya Profesi Ners dan angkat sumpah untuk mahasiswa FIKES.',
         badge: 'Khusus FIKES',
         icon: HeartPulse,
     },
     {
         id: 'pkg_fkip',
         title: 'PPLK / PPA & PPLTM',
-        description: 'Praktik pengalaman lapangan kependidikan untuk Fakultas Keguruan (FKIP).',
-        badge: 'Default FKIP',
+        description: 'Contoh laporan biaya praktik lapangan untuk mahasiswa FKIP.',
+        badge: 'FKIP',
         icon: BookOpen,
     },
 ];
@@ -127,17 +127,17 @@ const SERVICE_ITEMS: PresetCardItem[] = [
     },
     {
         id: 'srv_revise',
-        title: 'Revisi Mandiri (Maks. 3x)',
-        description: 'Perbaiki nomor referensi atau unggah ulang foto slip jika laporan ditolak petugas.',
-        badge: 'Prioritas',
+        title: 'Perbaiki Laporan',
+        description: 'Jika petugas meminta perbaikan, ubah data atau bukti pembayaran melalui halaman Cek Status.',
+        badge: 'Maksimal 3 Kali',
         icon: RefreshCw,
         actionType: 'track',
     },
     {
         id: 'srv_cert',
         title: 'Bukti Verifikasi Digital',
-        description: 'Cetak hasil verifikasi dengan QR pelacakan setelah bukti disetujui petugas.',
-        badge: 'Resmi QR',
+        description: 'Cetak atau simpan bukti verifikasi setelah laporan disetujui petugas.',
+        badge: 'Setelah Disetujui',
         icon: Award,
         actionType: 'track',
     },
@@ -265,16 +265,15 @@ export function ChannelPresetGrid({
                         LAYANAN PEMBAYARAN
                     </div>
                     <h2 className="text-xl font-semibold tracking-tight text-foreground">
-                        Pilih Layanan Pembayaran
+                        Laporan dan Layanan
                     </h2>
                     <p className="text-xs text-muted-foreground">
-                        Pilih salah satu layanan di bawah untuk membuka formulir yang sudah terisi
-                        otomatis.
+                        Pilih metode atau contoh rincian untuk memulai laporan, atau buka layanan pelacakan dan panduan.
                     </p>
                 </div>
                 <TabsList className="w-full sm:w-auto">
                     <TabsTrigger value="kanal">Metode</TabsTrigger>
-                    <TabsTrigger value="paket">Paket Biaya</TabsTrigger>
+                    <TabsTrigger value="paket">Contoh Rincian</TabsTrigger>
                     <TabsTrigger value="layanan">Layanan</TabsTrigger>
                 </TabsList>
             </div>

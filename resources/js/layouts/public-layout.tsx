@@ -65,7 +65,7 @@ export function PublicLayout({ activeNav = 'home', children }: PublicLayoutProps
             </main>
             <footer className="no-print border-t bg-muted/20 pb-20 lg:pb-0">
                 <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-5 text-sm sm:flex-row sm:items-center sm:justify-between sm:px-6">
-                    <div><p className="font-medium">SIPABU · Universitas Sebelas April</p><p className="mt-1 text-xs text-muted-foreground">Layanan pelaporan pembayaran mahasiswa</p></div>
+                    <div><p className="font-medium">SIGAP · Universitas Sebelas April</p><p className="mt-1 text-xs text-muted-foreground">Pelaporan pembayaran mahasiswa dan calon mahasiswa</p></div>
                     <Button variant="ghost" className="portal-nav-effect h-auto justify-start px-3 py-2" onClick={openGuide}>Panduan Pembayaran</Button>
                 </div>
             </footer>

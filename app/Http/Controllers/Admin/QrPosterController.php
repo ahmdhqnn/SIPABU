@@ -33,7 +33,7 @@ class QrPosterController extends Controller
 
         $headers = ['Content-Type' => 'image/svg+xml; charset=utf-8'];
         if ($request->boolean('download')) {
-            $headers['Content-Disposition'] = 'attachment; filename="SIPABU_UNSAP_QR.svg"';
+            $headers['Content-Disposition'] = 'attachment; filename="SIGAP_UNSAP_QR.svg"';
         }
 
         return response($svg, 200, $headers);

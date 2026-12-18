@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>503 — Pemeliharaan Sistem | SIPABU UNSAP</title>
+    <title>503 — Pemeliharaan Sistem | SIGAP UNSAP</title>
     <link rel="icon" type="image/png" href="/favicon.png" />
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -40,11 +40,11 @@
         <div class="code">503</div>
         <h1>Layanan Sedang Dalam Pemeliharaan</h1>
         <p class="muted">
-            SIPABU Universitas Sebelas April sedang diperbarui sementara oleh Bagian Keuangan.
-            Silakan muat ulang halaman dalam beberapa menit.
+            SIGAP Universitas Sebelas April sedang dalam pemeliharaan.
+            Silakan coba kembali nanti.
         </p>
         <div class="rule"></div>
-        <div class="eyebrow">SIPABU UNSAP • BAGIAN KEUANGAN</div>
+        <div class="eyebrow">SIGAP UNSAP • BAGIAN KEUANGAN</div>
     </main>
 </body>
 </html>

@@ -22,7 +22,7 @@ class EnsureUserRole
         }
 
         if (! empty($roles) && ! in_array($user->role, $roles, true)) {
-            abort(403, 'Akses ditolak. Modul ini khusus Super Admin / Kabag Keuangan.');
+            abort(403, 'Halaman ini hanya dapat dibuka oleh administrator aplikasi.');
         }
 
         return $next($request);

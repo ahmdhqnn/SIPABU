@@ -20,7 +20,7 @@ interface ErrorCopy {
 const ERROR_CATALOG: Record<number, ErrorCopy> = {
     401: {
         eyebrow: 'AUTENTIKASI DIPERLUKAN',
-        title: 'Sesi Autentikasi Diperlukan',
+        title: 'Silakan Masuk',
         description:
             'Anda perlu masuk menggunakan akun petugas Bagian Keuangan yang aktif untuk membuka halaman ini.',
     },
@@ -28,7 +28,7 @@ const ERROR_CATALOG: Record<number, ErrorCopy> = {
         eyebrow: 'AKSES DIBATASI',
         title: 'Akses ke Halaman Ini Dibatasi',
         description:
-            'Akun Anda tidak memiliki izin untuk membuka modul ini. Hubungi Kepala Bagian Keuangan jika membutuhkan hak akses tambahan.',
+            'Akun Anda tidak memiliki izin untuk membuka halaman ini. Hubungi administrator aplikasi jika membutuhkan akses.',
     },
     404: {
         eyebrow: 'TIDAK DITEMUKAN',
@@ -40,14 +40,14 @@ const ERROR_CATALOG: Record<number, ErrorCopy> = {
         eyebrow: 'SESI KEDALUWARSA',
         title: 'Sesi Halaman Telah Berakhir',
         description:
-            'Halaman terlalu lama tidak aktif sehingga token keamanan berakhir. Muat ulang halaman lalu kirim ulang formulir Anda.',
+            'Sesi halaman telah berakhir. Muat ulang halaman, periksa kembali isian, lalu kirim ulang formulir.',
         preferReload: true,
     },
     429: {
         eyebrow: 'BATAS PERMINTAAN',
         title: 'Terlalu Banyak Permintaan',
         description:
-            'Batas pengiriman sementara tercapai untuk menjaga stabilitas layanan. Tunggu sekitar satu menit sebelum mencoba kembali.',
+            'Batas permintaan sementara tercapai. Tunggu beberapa saat sebelum mencoba kembali.',
         preferReload: true,
     },
     500: {
@@ -61,7 +61,7 @@ const ERROR_CATALOG: Record<number, ErrorCopy> = {
         eyebrow: 'PEMELIHARAAN SISTEM',
         title: 'Layanan Sedang Dalam Pemeliharaan',
         description:
-            'SIPABU UNSAP sedang diperbarui sementara oleh tim teknis Bagian Keuangan. Silakan akses kembali dalam beberapa menit.',
+            'SIGAP UNSAP sedang dalam pemeliharaan. Silakan coba kembali nanti.',
         preferReload: true,
     },
 };
@@ -76,9 +76,12 @@ export default function ErrorPage({ status, message }: ErrorPageProps) {
         description: 'Terjadi kendala yang tidak terduga. Silakan kembali ke beranda atau muat ulang halaman.',
         preferReload: true,
     };
+    const description = status === 403 && !isAuthenticated
+        ? 'Periksa status laporan dengan Kode Lapor dan NIM atau nomor pendaftaran PMB untuk mengetahui apakah bukti verifikasi sudah tersedia.'
+        : copy.description;
 
-    const homeHref = isAuthenticated ? '/dashboard' : '/';
-    const homeLabel = isAuthenticated ? 'Kembali ke Dashboard' : 'Kembali ke Beranda';
+    const homeHref = isAuthenticated ? '/dashboard' : status === 403 ? '/cek-status' : '/';
+    const homeLabel = isAuthenticated ? 'Kembali ke Ringkasan' : status === 403 ? 'Buka Cek Status' : 'Kembali ke Beranda';
 
     const handleSecondaryAction = () => {
         if (copy.preferReload) {
@@ -131,7 +134,7 @@ export default function ErrorPage({ status, message }: ErrorPageProps) {
                                 {copy.title}
                             </h1>
                             <p className="mx-auto max-w-md text-sm text-muted-foreground leading-relaxed">
-                                {copy.description}
+                                {description}
                             </p>
                         </div>
 
@@ -173,7 +176,7 @@ export default function ErrorPage({ status, message }: ErrorPageProps) {
 
                 <footer className="border-t border-border bg-background">
                     <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4 font-mono text-[11px] text-muted-foreground sm:px-6">
-                        <span>SIPABU UNSAP — BAGIAN KEUANGAN</span>
+                        <span>SIGAP UNSAP — BAGIAN KEUANGAN</span>
                         <span>HTTP {status}</span>
                     </div>
                 </footer>

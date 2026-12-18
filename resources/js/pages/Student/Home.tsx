@@ -32,15 +32,15 @@ export default function Home({ stats, activePeriod }: HomePageProps) {
             <PublicLayout activeNav="home">
                 {({ openGuide }) => (
                     <div className="space-y-12">
-                        {!isOpen && activePeriod && (
+                        {!isOpen && (
                             <Alert variant="destructive">
                                 <Lock className="size-4" />
-                                <AlertTitle>Pelaporan Ditutup Sementara</AlertTitle>
+                                <AlertTitle>Pelaporan Belum Dibuka</AlertTitle>
                                 <AlertDescription>
-                                    Formulir pelaporan untuk periode{' '}
-                                    <strong>{activePeriod.name}</strong> sedang ditutup sementara
-                                    oleh Bagian Keuangan UNSAP. Anda tetap dapat melacak status
-                                    laporan sebelumnya atau mengunduh bukti verifikasi.
+                                    {activePeriod
+                                        ? <>Penerimaan laporan untuk periode <strong>{activePeriod.name}</strong> sedang ditutup.</>
+                                        : 'Belum ada periode pelaporan yang aktif.'}{' '}
+                                    Anda tetap dapat memeriksa status laporan sebelumnya.
                                 </AlertDescription>
                             </Alert>
                         )}
@@ -49,11 +49,11 @@ export default function Home({ stats, activePeriod }: HomePageProps) {
                         <section className="grid grid-cols-1 items-center gap-8 border-b border-border pb-10 pt-2 lg:grid-cols-[1.15fr_0.85fr] lg:gap-12">
                             <div className="space-y-6">
                                 <h1 className="max-w-xl text-3xl font-semibold tracking-tight text-foreground leading-[1.08] sm:text-4xl lg:text-[2.65rem]">
-                                    Pelaporan Pembayaran Mahasiswa
+                                    Pelaporan Pembayaran Mahasiswa dan Calon Mahasiswa
                                 </h1>
 
                                 <p className="max-w-xl text-sm text-muted-foreground leading-relaxed sm:text-[15px]">
-                                    Sampaikan bukti pembayaran ke rekening UNSAP di BJB atau BNI melalui portal ini. Lengkapi laporan, simpan kode laporan, dan pantau hasil pemeriksaan petugas.
+                                    Laporkan pembayaran ke rekening UNSAP di BJB atau BNI dengan mengunggah buktinya. Simpan Kode Lapor yang diberikan setelah pengiriman untuk memeriksa hasilnya.
                                 </p>
 
                                 <div className="flex flex-col gap-3 pt-1 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
@@ -109,7 +109,7 @@ export default function Home({ stats, activePeriod }: HomePageProps) {
                                     <div className="grid grid-cols-[1fr_auto] items-baseline gap-4"><dt className="text-xs text-muted-foreground">Status laporan</dt><dd className="text-right text-sm font-medium">Dapat dipantau</dd></div>
                                     <div className="grid grid-cols-[1fr_auto] items-baseline gap-4"><dt className="text-xs text-muted-foreground">Setelah disetujui</dt><dd className="text-right text-sm font-medium">Unduh bukti verifikasi</dd></div>
                                 </dl>
-                                <p className="text-xs leading-relaxed text-muted-foreground">Satu kode laporan untuk mengikuti proses pemeriksaan hingga bukti verifikasi tersedia.</p>
+                                <p className="text-xs leading-relaxed text-muted-foreground">Simpan Kode Lapor untuk memeriksa status. Bukti verifikasi tersedia setelah laporan disetujui petugas.</p>
                             </section>
                         </section>
 
@@ -123,7 +123,7 @@ export default function Home({ stats, activePeriod }: HomePageProps) {
                                     01 / TERVERIFIKASI
                                 </div>
                                 <div className="font-mono text-lg font-semibold tracking-tight tabular-nums text-foreground">
-                                    {stats.verifiedTotal} Slip
+                                    {stats.verifiedTotal} Laporan
                                 </div>
                             </div>
                             <div className="space-y-1.5 border-b border-l border-border py-5 pl-4 lg:border-b-0 lg:px-5">
@@ -139,7 +139,7 @@ export default function Home({ stats, activePeriod }: HomePageProps) {
                                     03 / CAKUPAN AKADEMIK
                                 </div>
                                 <div className="text-base font-semibold tracking-tight text-foreground sm:text-lg">
-                                    {stats.facultiesCount} Fakultas / {stats.prodisCount} Prodi
+                                    {stats.facultiesCount} Fakultas / {stats.prodisCount} Program Studi
                                 </div>
                             </div>
                             <div className="space-y-1.5 border-l border-border py-5 pl-4 lg:px-5 lg:last:pr-0">

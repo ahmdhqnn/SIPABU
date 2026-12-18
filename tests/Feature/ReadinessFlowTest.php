@@ -37,6 +37,7 @@ class ReadinessFlowTest extends TestCase
         Storage::fake('local');
         $this->seed(DatabaseSeeder::class);
         AcademicPeriod::where('code', '20261')->update(['is_active' => true, 'is_open_for_submission' => true]);
+        PaymentChannel::query()->update(['account_number' => '0001234567', 'account_holder' => 'Rekening Pengujian']);
     }
 
     public function test_opening_queue_does_not_select_or_lock_a_report(): void
@@ -95,6 +96,33 @@ class ReadinessFlowTest extends TestCase
         $this->assertDatabaseCount('payment_reports', 0);
     }
 
+    public function test_channel_without_complete_receiving_account_cannot_be_reported(): void
+    {
+        $channel = PaymentChannel::firstOrFail();
+        $channel->update(['account_number' => null, 'account_holder' => null]);
+
+        $this->get('/lapor')->assertInertia(fn (Assert $page) => $page->component('Student/ReportForm')
+            ->where('channels', fn ($channels) => collect($channels)->every(fn ($item) => $item['id'] !== $channel->id)));
+        $this->post('/lapor', $this->payload(['payment_channel_id' => $channel->id]))
+            ->assertSessionHasErrors('payment_channel_id');
+        $this->assertDatabaseCount('payment_reports', 0);
+    }
+
+    public function test_report_retains_receiving_account_when_channel_configuration_changes(): void
+    {
+        $report = $this->submit();
+        $channel = $report->paymentChannel;
+        $original = $report->channel_snapshot;
+        $this->assertSame('0001234567', $original['account_number']);
+
+        $channel->update(['channel_name' => 'Nama Kanal Baru', 'account_number' => '0099999999']);
+        $this->assertSame($original, $report->fresh()->channel_snapshot);
+        $this->actingAs($this->staff())->get('/verifikasi?selected='.$report->id)
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('selectedReport.channel_name', $original['channel_name'])
+                ->where('selectedReport.channel_snapshot.account_number', '0001234567'));
+    }
+
     public function test_channel_upgrade_preserves_existing_reports_and_disabled_choices(): void
     {
         $channel = PaymentChannel::where('bank_name', 'Bank BJB')->where('channel_type', 'digi')->firstOrFail();
@@ -109,7 +137,7 @@ class ReadinessFlowTest extends TestCase
         $this->assertDatabaseCount('payment_channels', 8);
     }
 
-    public function test_default_seed_has_no_accounts_or_transactions_and_preserves_admin_changes(): void
+    public function test_default_seed_has_no_users_or_transactions_and_preserves_admin_changes(): void
     {
         $this->assertDatabaseCount('users', 0);
         $this->assertDatabaseCount('payment_reports', 0);
@@ -128,7 +156,7 @@ class ReadinessFlowTest extends TestCase
     {
         $this->app->instance('env', 'production');
         $this->expectException(\LogicException::class);
-        $this->seed(DemoSeeder::class);
+        (new DemoSeeder)->run();
     }
 
     public function test_submission_success_is_session_protected_and_status_credentials_leave_url(): void
@@ -255,7 +283,11 @@ class ReadinessFlowTest extends TestCase
         $report->update(['status' => 'REVISED', 'revision_count' => 1]);
         $this->post('/verifikasi/'.$report->id.'/approve', ['bank_checked' => true, 'revision_count' => 0])->assertSessionHas('error');
         $this->assertSame('REVISED', $report->fresh()->status);
-        $this->post('/verifikasi/'.$report->id.'/approve', ['bank_checked' => true, 'revision_count' => 1])->assertRedirect();
+        $this->post('/verifikasi/'.$report->id.'/approve', ['bank_checked' => true, 'revision_count' => 1])->assertSessionHas('error');
+        $this->post('/verifikasi/'.$report->id.'/reject', ['rejection_reason' => 'Nominal tidak sesuai slip', 'revision_count' => 1])->assertSessionHas('error');
+        $this->assertSame('REVISED', $report->fresh()->status);
+        $this->post('/verifikasi/'.$report->id.'/lock')->assertRedirect();
+        $this->post('/verifikasi/'.$report->id.'/approve', ['bank_checked' => true, 'revision_count' => 1])->assertSessionHas('success');
         $this->assertSame('VERIFIED', $report->fresh()->status);
         $this->post('/verifikasi/'.$report->id.'/lock')->assertStatus(409);
     }
@@ -278,8 +310,10 @@ class ReadinessFlowTest extends TestCase
     {
         $report = $this->submit();
         $oldPath = $report->slip_file_path;
+        $oldDestination = $report->channel_snapshot;
+        $newChannel = PaymentChannel::where('bank_name', 'Bank BNI')->firstOrFail();
         $report->update(['status' => 'REJECTED', 'rejection_reason' => 'Nominal salah']);
-        $data = $this->payload(['corrected_identifier' => 'NEW-NIM-001', 'student_name' => 'Nama Diperbaiki', 'slip_total_amount' => 250000,
+        $data = $this->payload(['corrected_identifier' => 'NEW-NIM-001', 'student_name' => 'Nama Diperbaiki', 'slip_total_amount' => 250000, 'payment_channel_id' => $newChannel->id,
             'items' => [['payment_type_id' => PaymentType::where('code', 'UAS')->value('id'), 'amount' => 250000]],
         ]);
         $this->post('/revisi/'.$report->report_code, $data)->assertSessionHasNoErrors()->assertRedirect('/cek-status?code='.$report->report_code);
@@ -289,6 +323,8 @@ class ReadinessFlowTest extends TestCase
         $this->assertSame('NEW-NIM-001', $report->student_identifier);
         $this->assertSame('Nama Diperbaiki', $report->student_name);
         $this->assertSame(1, $report->revision_count);
+        $this->assertSame('Bank BNI', $report->channel_snapshot['bank_name']);
+        $this->assertSame($oldDestination, $report->logs()->where('action', 'REVISED')->first()->metadata['before']['channel_snapshot']);
         $this->assertSame($oldPath, $report->logs()->where('action', 'REVISED')->first()->metadata['before']['slip_file_path']);
         Storage::disk('local')->assertExists($oldPath);
         Storage::disk('local')->assertExists($report->slip_file_path);

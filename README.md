@@ -1,6 +1,6 @@
-# SIPABU UNSAP
+# SIGAP UNSAP
 
-SIPABU menerima laporan bukti pembayaran mahasiswa dan calon mahasiswa. Mahasiswa mengisi formulir, mengunggah slip, lalu menyimpan kode lapor. Petugas memeriksa bukti dan mutasi bank melalui dashboard.
+SIGAP menerima laporan bukti pembayaran mahasiswa dan calon mahasiswa. Mahasiswa mengisi formulir dan mengunggah slip; sistem menerbitkan Kode Lapor otomatis setelah laporan berhasil dikirim. Petugas memeriksa bukti dan mutasi bank melalui dashboard.
 
 Aplikasi menggunakan Laravel, Inertia, React, TypeScript, Tailwind, dan komponen shadcn/ui. Daftar awal memuat 24 jenis pembayaran sesuai kebutuhan Upi. Tarif diisi mahasiswa sesuai slip.
 
@@ -57,6 +57,7 @@ php artisan sipabu:check
 
 - [Kajian kebutuhan dan progres](docs/development-progress.md)
 - [Pemasangan dan operasi](docs/operations.md)
+- [Panduan Hostinger VPS](docs/deploy-hostinger-vps.md)
 - [Skenario penerimaan kampus](docs/acceptance-checklist.md)
 
 Slip berada di `storage/app/private/slips` dan hanya dibuka melalui rute petugas aktif. Direktori ini, basis data, `.env`, dan backup tidak boleh masuk Git atau direktori web publik.

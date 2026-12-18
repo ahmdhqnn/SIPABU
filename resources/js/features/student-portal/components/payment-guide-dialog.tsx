@@ -134,7 +134,7 @@ export function PaymentGuideDialog({ open, onOpenChange }: PaymentGuideDialogPro
                 <DialogFooter className="pt-2">
                     <div className="mr-auto flex items-center gap-1.5 text-xs text-muted-foreground sm:flex">
                         <Info className="size-3.5" />
-                        <span>Mendukung JPG, PNG, dan PDF resmi maks. 2 MB</span>
+                        <span>Format JPG, PNG, atau PDF; ukuran maksimal 2 MB</span>
                     </div>
                     <Button type="button" onClick={() => close(false)}>
                         Saya Mengerti
