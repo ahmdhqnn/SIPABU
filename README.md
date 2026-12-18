@@ -58,6 +58,7 @@ php artisan sipabu:check
 - [Kajian kebutuhan dan progres](docs/development-progress.md)
 - [Pemasangan dan operasi](docs/operations.md)
 - [Panduan Hostinger VPS](docs/deploy-hostinger-vps.md)
+- [Panduan Hostinger Business dengan Git](docs/deploy-hostinger-business.md)
 - [Skenario penerimaan kampus](docs/acceptance-checklist.md)
 
 Slip berada di `storage/app/private/slips` dan hanya dibuka melalui rute petugas aktif. Direktori ini, basis data, `.env`, dan backup tidak boleh masuk Git atau direktori web publik.

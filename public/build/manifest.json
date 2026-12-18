@@ -1,0 +1,48 @@
+{
+  "_vendor-compression-DILJcqf6.js": {
+    "file": "assets/vendor-compression-DILJcqf6.js",
+    "name": "vendor-compression"
+  },
+  "_vendor-icons-DNxE3ozl.js": {
+    "file": "assets/vendor-icons-DNxE3ozl.js",
+    "name": "vendor-icons",
+    "imports": [
+      "_vendor-react-BntFvazc.js"
+    ]
+  },
+  "_vendor-radix-wingw6eZ.js": {
+    "file": "assets/vendor-radix-wingw6eZ.js",
+    "name": "vendor-radix",
+    "imports": [
+      "_vendor-react-BntFvazc.js"
+    ]
+  },
+  "_vendor-react-BntFvazc.js": {
+    "file": "assets/vendor-react-BntFvazc.js",
+    "name": "vendor-react"
+  },
+  "resources/css/app.css": {
+    "file": "assets/app-DWmjcSkJ.css",
+    "src": "resources/css/app.css",
+    "isEntry": true,
+    "name": "app",
+    "names": [
+      "app.css"
+    ]
+  },
+  "resources/js/app.tsx": {
+    "file": "assets/app-CGyXjQhe.js",
+    "name": "app",
+    "src": "resources/js/app.tsx",
+    "isEntry": true,
+    "imports": [
+      "_vendor-radix-wingw6eZ.js",
+      "_vendor-react-BntFvazc.js",
+      "_vendor-icons-DNxE3ozl.js",
+      "_vendor-compression-DILJcqf6.js"
+    ],
+    "css": [
+      "assets/app-DWmjcSkJ.css"
+    ]
+  }
+}

@@ -1,0 +1,11 @@
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Keep certificate challenges at the hosting account root.
+    RewriteRule ^\.well-known/ - [L]
+
+    # The repository lives in public_html on Hostinger web hosting.
+    # Route requests into Laravel's public directory without rewriting twice.
+    RewriteRule ^public/ - [L]
+    RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>
